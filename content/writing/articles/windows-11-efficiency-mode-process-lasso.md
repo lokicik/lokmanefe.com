@@ -57,7 +57,7 @@ Before I got to that rule, I tried the registry. Here is the order of my tests.
 
 I first set `PowerThrottlingOff=1` in Registry Editor.
 
-![PowerThrottlingOff set to 1 in Windows Registry Editor](/posts/windows-11-efficiency-mode-process-lasso/power-throttling-regedit.png)
+![PowerThrottlingOff set to 1 in Windows Registry Editor](/posts/windows-11-efficiency-mode-process-lasso/power-throttling-regedit.webp)
 
 *The first registry value I set.*
 
@@ -65,7 +65,7 @@ Checking it from the terminal was more confusing than setting it. One direct que
 
 I then added `DisableUserPresenceQos=1` and checked both values again.
 
-![PowerThrottlingOff and DisableUserPresenceQos both set to 1 in a Windows terminal](/posts/windows-11-efficiency-mode-process-lasso/registry-values.png)
+![PowerThrottlingOff and DisableUserPresenceQos both set to 1 in a Windows terminal](/posts/windows-11-efficiency-mode-process-lasso/registry-values.webp)
 
 *Both values were present after the second change.*
 
@@ -77,13 +77,13 @@ After more research, I installed [Process Lasso](https://bitsum.com/download-pro
 
 I left the management scope at **"Manage ALL processes Process Lasso has access to"** and used `C:\ProgramData\ProcessLasso` for the configuration.
 
-![Process Lasso management scope and configuration folder selected during installation](/posts/windows-11-efficiency-mode-process-lasso/management-scope.png)
+![Process Lasso management scope and configuration folder selected during installation](/posts/windows-11-efficiency-mode-process-lasso/management-scope.webp)
 
 *The management scope and configuration folder from my install.*
 
 The core engine, called the **Governor**, applies rules in the background. The Process Lasso window is where I set and inspect them; [the GUI doesn't need to stay open](https://bitsum.com/apps/process-lasso/docs/deployment/auto-start/). The Governor was running, so the GUI startup error didn't stop me from setting rules.
 
-![Process Lasso installer error about starting the GUI at login with elevated rights](/posts/windows-11-efficiency-mode-process-lasso/gui-startup-error.png)
+![Process Lasso installer error about starting the GUI at login with elevated rights](/posts/windows-11-efficiency-mode-process-lasso/gui-startup-error.webp)
 
 *The GUI startup error I saw during installation.*
 
@@ -95,7 +95,7 @@ With ChatGPT open, I right-clicked **one** `ChatGPT.exe` row in Process Lasso an
 Efficiency Mode → Always → OFF
 ```
 
-![Process Lasso on Windows 11 showing the Efficiency Mode Always Off rule for ChatGPT.exe and the e indicator in the Rules column](/posts/windows-11-efficiency-mode-process-lasso/chatgpt-always-off.png)
+![Process Lasso on Windows 11 showing the Efficiency Mode Always Off rule for ChatGPT.exe and the e indicator in the Rules column](/posts/windows-11-efficiency-mode-process-lasso/chatgpt-always-off.webp)
 
 *The checked Off option is under Always. The `e` beside ChatGPT is in the Rules column.*
 

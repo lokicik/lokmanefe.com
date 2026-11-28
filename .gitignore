@@ -44,5 +44,7 @@ next-env.d.ts
 public/archive
 
 
-scripts
+scripts/*
+!scripts/optimize-assets.mjs
+!scripts/.asset-optimize-manifest.json
 docs

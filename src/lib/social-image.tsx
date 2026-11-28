@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { ParrotIcon } from "@/components/parrot-icon";
 import { hero } from "@/lib/home-content";
 import { site } from "@/lib/seo";
@@ -10,14 +11,25 @@ export const socialImageSize = {
 
 export const socialImageAlt = `${site.fullName} (${site.name}), ${site.jobTitle}`;
 
-export function createSocialImage(rawTitle: string = site.name) {
+const DEFAULT_CACHE_CONTROL =
+  "public, max-age=3600, s-maxage=86400, stale-while-revalidate=2592000";
+
+export interface SocialImageOptions {
+  cacheControl?: string;
+  vercelCdnCacheControl?: string;
+}
+
+export async function createSocialImage(
+  rawTitle: string = site.name,
+  options?: SocialImageOptions
+): Promise<Response> {
   const normalizedTitle = rawTitle.trim().replace(/\s+/g, " ") || site.name;
   const title = normalizedTitle.length > 180
     ? `${normalizedTitle.slice(0, 177).trimEnd()}…`
     : normalizedTitle;
   const isProfile = title === site.name;
   const titleSize = title.length > 100 ? 44 : title.length > 60 ? 54 : 72;
-  return new ImageResponse(
+  const imageResponse = new ImageResponse(
     (
       <div
         style={{
@@ -141,7 +153,34 @@ export function createSocialImage(rawTitle: string = site.name) {
     ),
     {
       ...socialImageSize,
-      headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" },
     }
   );
+
+  const rawPng = Buffer.from(await imageResponse.arrayBuffer());
+  let png: Buffer = rawPng;
+  try {
+    const compressed = await sharp(rawPng)
+      .png({
+        palette: true,
+        quality: 92,
+        compressionLevel: 9,
+        effort: 10,
+      })
+      .toBuffer();
+    if (compressed.length < rawPng.length) {
+      png = compressed;
+    }
+  } catch {
+    png = rawPng;
+  }
+
+  const headers = new Headers({
+    "Content-Type": "image/png",
+    "Cache-Control": options?.cacheControl ?? DEFAULT_CACHE_CONTROL,
+  });
+  if (options?.vercelCdnCacheControl) {
+    headers.set("Vercel-CDN-Cache-Control", options.vercelCdnCacheControl);
+  }
+
+  return new Response(new Uint8Array(png), { headers });
 }

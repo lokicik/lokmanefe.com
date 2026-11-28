@@ -88,6 +88,7 @@ function FeaturedProject({ project }: { project: ProjectHighlight }) {
           alt={project.imageAlt ?? `${project.name} product screenshot`}
           width={544}
           height={340}
+          unoptimized
           className="aspect-[16/10] w-full rounded-md border border-border bg-muted object-cover shadow-sm transition-[border-color,box-shadow,transform] duration-200 group-hover:border-primary/35 group-hover:shadow-md motion-safe:group-hover:-translate-y-0.5 sm:w-[17rem]"
         />
       )}
@@ -132,6 +133,7 @@ function CompactProject({ project }: { project: ProjectHighlight }) {
           alt={project.imageAlt ?? `${project.name} product screenshot`}
           width={256}
           height={160}
+          unoptimized
           className="aspect-[16/10] w-24 rounded border border-border bg-muted object-cover sm:w-32"
         />
       )}
@@ -193,12 +195,13 @@ export default function Home() {
         {/* Hero */}
         <div id="about" className="scroll-mt-24 py-6 text-center sm:py-10">
           <Image
-            src={site.portrait}
+            src="/images/lokman-baturay-efe-avatar.webp"
             alt={site.fullName}
             width={112}
             height={112}
             sizes="112px"
             priority
+            unoptimized
             className="mx-auto mb-5 h-28 w-28 rounded-full border border-border object-cover"
           />
           <h1 className="mb-2 text-4xl font-bold sm:text-5xl">{hero.name}</h1>

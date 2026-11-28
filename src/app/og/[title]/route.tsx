@@ -27,5 +27,8 @@ export async function GET(
   { params }: { params: Promise<{ title: string }> }
 ) {
   const { title } = await params;
-  return createSocialImage(title);
+  return createSocialImage(title, {
+    cacheControl:
+      "public, max-age=604800, s-maxage=31536000, stale-while-revalidate=86400",
+  });
 }
