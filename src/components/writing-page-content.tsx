@@ -3,18 +3,14 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Calendar, ChevronDown, Clock, Search, X } from "lucide-react";
+import { ArrowRight, Calendar, Clock, Search, X } from "lucide-react";
 import { filterWritings } from "@/lib/archive-filters";
 import type { MarkdownWriting } from "@/lib/markdown-writing";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { YearFilterDropdown } from "@/components/year-filter-dropdown";
 
 export type WritingListItem = Pick<
   MarkdownWriting,
@@ -35,7 +31,7 @@ interface WritingsPageContentProps {
   queryString: string;
 }
 
-const numberFormatter = new Intl.NumberFormat("en-US");
+const wordCountFormatter = new Intl.NumberFormat("en-US");
 
 function parseWritingFilters(qs: string) {
   const params = new URLSearchParams(qs);
@@ -92,7 +88,6 @@ export function WritingsPageContent({
   const [searchQuery, setSearchQuery] = useState(initialFilters.q);
   const [activeFilter, setActiveFilter] = useState(initialFilters.filter);
   const [selectedYear, setSelectedYear] = useState(initialFilters.year);
-  const [isYearPopoverOpen, setIsYearPopoverOpen] = useState(false);
 
   const showSearch = initialWritings.length >= 6 || Boolean(initialFilters.q);
 
@@ -194,7 +189,7 @@ export function WritingsPageContent({
       {(showSearch || showTypeFilters || showYearFilter) && (
         <section aria-label="Writing filters" className="mb-8 space-y-4">
           {showSearch && (
-            <div>
+            <search className="block">
               <label htmlFor="writing-search" className="sr-only">
                 Search writing
               </label>
@@ -207,6 +202,7 @@ export function WritingsPageContent({
                   id="writing-search"
                   name="writing-search"
                   type="search"
+                  enterKeyHint="search"
                   autoComplete="off"
                   placeholder="Search writing…"
                   value={searchQuery}
@@ -226,7 +222,7 @@ export function WritingsPageContent({
                   </Button>
                 )}
               </div>
-            </div>
+            </search>
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -305,70 +301,24 @@ export function WritingsPageContent({
             )}
 
             {showYearFilter && (
-              <Popover
-                open={isYearPopoverOpen}
-                onOpenChange={setIsYearPopoverOpen}
-              >
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-2">
-                    {selectedYear === "all" ? "All years" : selectedYear}
-                    <ChevronDown aria-hidden="true" className="h-4 w-4" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-36 p-1">
-                  <Button
-                    variant={selectedYear === "all" ? "secondary" : "ghost"}
-                    size="sm"
-                    asChild
-                    className="w-full justify-start"
-                  >
-                    <a
-                      href={filterHref({ year: "all" })}
-                      rel="nofollow"
-                      onClick={(event) => {
-                        setIsYearPopoverOpen(false);
-                        if (!isUnmodifiedLeftClick(event)) return;
-                        event.preventDefault();
-                        setSelectedYear("all");
-                        syncUrl({
-                          q: searchQuery,
-                          filter: activeFilter,
-                          year: "all",
-                        });
-                      }}
-                    >
-                      All years
-                    </a>
-                  </Button>
-                  {availableYears.map((year) => (
-                    <Button
-                      key={year}
-                      variant={selectedYear === year ? "secondary" : "ghost"}
-                      size="sm"
-                      asChild
-                      className="w-full justify-start"
-                    >
-                      <a
-                        href={filterHref({ year })}
-                        rel="nofollow"
-                        onClick={(event) => {
-                          setIsYearPopoverOpen(false);
-                          if (!isUnmodifiedLeftClick(event)) return;
-                          event.preventDefault();
-                          setSelectedYear(year);
-                          syncUrl({
-                            q: searchQuery,
-                            filter: activeFilter,
-                            year,
-                          });
-                        }}
-                      >
-                        {year}
-                      </a>
-                    </Button>
-                  ))}
-                </PopoverContent>
-              </Popover>
+              <YearFilterDropdown
+                selectedYear={selectedYear}
+                availableYears={availableYears}
+                getYearHref={(year) => filterHref({ year })}
+                onSelectYear={(year, event) => {
+                  if (!isUnmodifiedLeftClick(event)) return;
+                  event.preventDefault();
+                  setSelectedYear(year);
+                  syncUrl({
+                    q: searchQuery,
+                    filter: activeFilter,
+                    year,
+                  });
+                }}
+                menuClassName={
+                  showTypeFilters ? undefined : "left-0 sm:left-auto sm:right-0"
+                }
+              />
             )}
           </div>
         </section>
@@ -403,7 +353,9 @@ export function WritingsPageContent({
                     </Badge>
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                       <Calendar aria-hidden="true" className="h-4 w-4" />
-                      <time>{formatDate(writing.date)}</time>
+                      <time dateTime={writing.date}>
+                        {formatDate(writing.date)}
+                      </time>
                     </span>
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                       <Clock aria-hidden="true" className="h-4 w-4" />
@@ -411,7 +363,7 @@ export function WritingsPageContent({
                     </span>
                     {writing.wordCount > 0 && (
                       <span className="hidden whitespace-nowrap sm:inline">
-                        {numberFormatter.format(writing.wordCount)} words
+                        {wordCountFormatter.format(writing.wordCount)} words
                       </span>
                     )}
                   </div>

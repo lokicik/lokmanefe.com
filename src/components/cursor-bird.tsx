@@ -4,12 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { PARROT_PREFERENCE_EVENT } from "@/lib/appearance";
 
-type SpriteState = {
-  direction: number;
-  mode: "flight" | "idle";
-  frame: number;
-};
-
 const DISPLAY_SIZE = 64;
 const HALF_DISPLAY_SIZE = DISPLAY_SIZE / 2;
 const CONTENT_HALF_WIDTH = 448;
@@ -26,16 +20,21 @@ function directionFromVector(dx: number, dy: number): number {
   return Math.floor(((degrees + 360 + 22.5) % 360) / 45);
 }
 
-function clampToRightRail(x: number, y: number): readonly [number, number] {
-  const railStart = window.innerWidth / 2 + CONTENT_HALF_WIDTH;
+function clampToRightRail(
+  x: number,
+  y: number,
+  viewportWidth: number,
+  viewportHeight: number
+): readonly [number, number] {
+  const railStart = viewportWidth / 2 + CONTENT_HALF_WIDTH;
   const minX = Math.min(
-    window.innerWidth - HALF_DISPLAY_SIZE,
+    viewportWidth - HALF_DISPLAY_SIZE,
     railStart + RAIL_GUTTER
   );
-  const maxX = Math.max(minX, window.innerWidth - HALF_DISPLAY_SIZE);
+  const maxX = Math.max(minX, viewportWidth - HALF_DISPLAY_SIZE);
   const maxY = Math.max(
     HALF_DISPLAY_SIZE,
-    window.innerHeight - HALF_DISPLAY_SIZE
+    viewportHeight - HALF_DISPLAY_SIZE
   );
 
   return [
@@ -44,23 +43,14 @@ function clampToRightRail(x: number, y: number): readonly [number, number] {
   ];
 }
 
-function placeParrot(element: HTMLElement, x: number, y: number): void {
-  element.style.transform = `translate3d(${Math.round(
-    x - HALF_DISPLAY_SIZE
-  )}px, ${Math.round(y - HALF_DISPLAY_SIZE)}px, 0)`;
-}
-
 export function CursorBird() {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const spriteRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme, theme } = useTheme();
   const [parrotAllowed, setParrotAllowed] = useState(false);
-  const [sprite, setSprite] = useState<SpriteState>({
-    direction: 0,
-    mode: "idle",
-    frame: 0,
-  });
 
   useEffect(() => {
+    const controller = new AbortController();
     const eligibilityQuery = window.matchMedia(
       "(min-width: 1280px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
     );
@@ -77,24 +67,31 @@ export function CursorBird() {
     };
 
     syncEligibility();
-    eligibilityQuery.addEventListener("change", syncEligibility);
-    window.addEventListener(PARROT_PREFERENCE_EVENT, handlePreference);
+    eligibilityQuery.addEventListener("change", syncEligibility, {
+      signal: controller.signal,
+    });
+    window.addEventListener(PARROT_PREFERENCE_EVENT, handlePreference, {
+      signal: controller.signal,
+    });
 
-    return () => {
-      eligibilityQuery.removeEventListener("change", syncEligibility);
-      window.removeEventListener(PARROT_PREFERENCE_EVENT, handlePreference);
-    };
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
     if (!parrotAllowed) return;
 
     const wrapper = wrapperRef.current;
-    if (!wrapper) return;
+    const sprite = spriteRef.current;
+    if (!wrapper || !sprite) return;
 
+    const controller = new AbortController();
+    let viewportWidth = window.innerWidth;
+    let viewportHeight = window.innerHeight;
     let [positionX, positionY] = clampToRightRail(
-      window.innerWidth - 72,
-      window.innerHeight * 0.42
+      viewportWidth - 72,
+      viewportHeight * 0.42,
+      viewportWidth,
+      viewportHeight
     );
     let targetX = positionX;
     let targetY = positionY;
@@ -105,31 +102,58 @@ export function CursorBird() {
     let wasFlying = false;
     let direction = 0;
     let animationFrame = 0;
+    let isLoopRunning = false;
+    let lastRenderedX = Number.NaN;
+    let lastRenderedY = Number.NaN;
+    let lastSpriteDirection = 0;
+    let lastSheetFrame = 0;
 
-    placeParrot(wrapper, positionX, positionY);
-
-    const updateSprite = (next: SpriteState) => {
-      setSprite((current) =>
-        current.direction === next.direction &&
-        current.mode === next.mode &&
-        current.frame === next.frame
-          ? current
-          : next
-      );
+    const placeParrot = (x: number, y: number) => {
+      const nextX = Math.round(x - HALF_DISPLAY_SIZE);
+      const nextY = Math.round(y - HALF_DISPLAY_SIZE);
+      if (nextX === lastRenderedX && nextY === lastRenderedY) return;
+      lastRenderedX = nextX;
+      lastRenderedY = nextY;
+      wrapper.style.transform = `translate3d(${nextX}px, ${nextY}px, 0)`;
     };
 
-    const handleMouseMove = (event: MouseEvent) => {
-      [targetX, targetY] = clampToRightRail(event.clientX, event.clientY);
+    const updateSprite = (
+      nextDirection: number,
+      mode: "flight" | "idle",
+      frame: number
+    ) => {
+      const sheetFrame = mode === "flight" ? frame + 1 : 0;
+      if (
+        nextDirection === lastSpriteDirection &&
+        sheetFrame === lastSheetFrame
+      ) {
+        return;
+      }
+      lastSpriteDirection = nextDirection;
+      lastSheetFrame = sheetFrame;
+      sprite.style.backgroundPosition = `-${sheetFrame * DISPLAY_SIZE}px -${
+        nextDirection * DISPLAY_SIZE
+      }px`;
     };
 
-    const handleResize = () => {
-      [targetX, targetY] = clampToRightRail(targetX, targetY);
-      [restTargetX, restTargetY] = clampToRightRail(restTargetX, restTargetY);
-      [positionX, positionY] = clampToRightRail(positionX, positionY);
-      placeParrot(wrapper, positionX, positionY);
+    const stopLoop = () => {
+      if (animationFrame) {
+        window.cancelAnimationFrame(animationFrame);
+        animationFrame = 0;
+      }
+      isLoopRunning = false;
+      if (wrapper.style.willChange) {
+        wrapper.style.willChange = "";
+      }
     };
 
     const tick = (now: number) => {
+      animationFrame = 0;
+      if (document.hidden) {
+        stopLoop();
+        return;
+      }
+
       const deltaMs = Math.min(Math.max(now - lastFrameTime, 0), 64);
       lastFrameTime = now;
 
@@ -145,7 +169,10 @@ export function CursorBird() {
         : cursorTravelFromRest > CURSOR_TAKEOFF_TRAVEL;
 
       if (shouldFly && distance > 0) {
-        if (!wasFlying) flightStartedAt = now;
+        if (!wasFlying) {
+          flightStartedAt = now;
+          wrapper.style.willChange = "transform";
+        }
         wasFlying = true;
         direction = directionFromVector(dx, dy);
 
@@ -156,34 +183,107 @@ export function CursorBird() {
         positionX += (dx / distance) * step;
         positionY += (dy / distance) * step;
 
-        updateSprite({
+        updateSprite(
           direction,
-          mode: "flight",
-          frame:
-            Math.floor((now - flightStartedAt) / FLIGHT_FRAME_MS) %
-            (SPRITE_FRAME_COUNT - 1),
-        });
+          "flight",
+          Math.floor((now - flightStartedAt) / FLIGHT_FRAME_MS) %
+            (SPRITE_FRAME_COUNT - 1)
+        );
+        placeParrot(positionX, positionY);
+        animationFrame = window.requestAnimationFrame(tick);
       } else {
         if (wasFlying) {
           restTargetX = targetX;
           restTargetY = targetY;
         }
         wasFlying = false;
-        updateSprite({ direction, mode: "idle", frame: 0 });
+        updateSprite(direction, "idle", 0);
+        placeParrot(positionX, positionY);
+        stopLoop();
       }
+    };
 
-      placeParrot(wrapper, positionX, positionY);
+    const startLoop = () => {
+      if (isLoopRunning || document.hidden) return;
+      isLoopRunning = true;
+      lastFrameTime = performance.now();
+      wrapper.style.willChange = "transform";
       animationFrame = window.requestAnimationFrame(tick);
     };
 
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    window.addEventListener("resize", handleResize);
-    animationFrame = window.requestAnimationFrame(tick);
+    const handleMouseMove = (event: MouseEvent) => {
+      [targetX, targetY] = clampToRightRail(
+        event.clientX,
+        event.clientY,
+        viewportWidth,
+        viewportHeight
+      );
+
+      if (isLoopRunning || document.hidden) return;
+
+      const distance = Math.hypot(targetX - positionX, targetY - positionY);
+      const cursorTravelFromRest = Math.hypot(
+        targetX - restTargetX,
+        targetY - restTargetY
+      );
+      const shouldFly = wasFlying
+        ? distance > CURSOR_LANDING_RADIUS
+        : cursorTravelFromRest > CURSOR_TAKEOFF_TRAVEL;
+
+      if (shouldFly && distance > 0) {
+        startLoop();
+      }
+    };
+
+    const handleResize = () => {
+      viewportWidth = window.innerWidth;
+      viewportHeight = window.innerHeight;
+      [targetX, targetY] = clampToRightRail(
+        targetX,
+        targetY,
+        viewportWidth,
+        viewportHeight
+      );
+      [restTargetX, restTargetY] = clampToRightRail(
+        restTargetX,
+        restTargetY,
+        viewportWidth,
+        viewportHeight
+      );
+      [positionX, positionY] = clampToRightRail(
+        positionX,
+        positionY,
+        viewportWidth,
+        viewportHeight
+      );
+      placeParrot(positionX, positionY);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (wasFlying) {
+        startLoop();
+      }
+    };
+
+    placeParrot(positionX, positionY);
+
+    window.addEventListener("mousemove", handleMouseMove, {
+      passive: true,
+      signal: controller.signal,
+    });
+    window.addEventListener("resize", handleResize, {
+      passive: true,
+      signal: controller.signal,
+    });
+    document.addEventListener("visibilitychange", handleVisibilityChange, {
+      signal: controller.signal,
+    });
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("resize", handleResize);
+      stopLoop();
+      controller.abort();
     };
   }, [parrotAllowed]);
 
@@ -193,7 +293,6 @@ export function CursorBird() {
     theme === "light" ||
     theme === "sepia" ||
     (theme === "system" && resolvedTheme === "light");
-  const sheetFrame = sprite.mode === "flight" ? sprite.frame + 1 : 0;
 
   return (
     <div
@@ -201,19 +300,17 @@ export function CursorBird() {
       aria-hidden="true"
       className="pointer-events-none fixed left-0 top-0 z-20 h-16 w-16 select-none"
       style={{
-        willChange: "transform",
         transform: "translate3d(110vw, 40vh, 0)",
       }}
     >
       <div
+        ref={spriteRef}
         className="h-16 w-16"
         style={{
           backgroundImage: `url(/assets/parrot/parrot-sprites-${
             useBlackSprite ? "black" : "white"
           }.png)`,
-          backgroundPosition: `-${sheetFrame * DISPLAY_SIZE}px -${
-            sprite.direction * DISPLAY_SIZE
-          }px`,
+          backgroundPosition: "0px 0px",
           backgroundRepeat: "no-repeat",
           backgroundSize: `${
             DISPLAY_SIZE * SPRITE_FRAME_COUNT

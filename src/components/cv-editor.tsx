@@ -304,8 +304,13 @@ export function CvEditor() {
   }, [notice]);
 
   const downloadPdf = async () => {
-    setDownloading(true);
     setNotice(null);
+    if (!pdfState.rendering && pdfState.blob && pdfState.renderedCv === cv) {
+      saveFile(pdfState.blob, cvFileName(cv, "pdf"));
+      return;
+    }
+
+    setDownloading(true);
     try {
       const { renderCvPdf } = await import("@/components/cv-pdf");
       const { blob } = await renderCvPdf(cv);

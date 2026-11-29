@@ -27,8 +27,9 @@ function BirdRail({
   birds: typeof leftBirds;
 }) {
   return (
-    <aside
-      className={`decorative-svg pointer-events-none relative row-start-1 hidden min-h-full select-none overflow-hidden min-[1280px]:block ${
+    <div
+      data-decorative-rail={side}
+      className={`decorative-svg pointer-events-none relative row-start-1 hidden min-h-full select-none overflow-hidden [contain:layout_paint] min-[1280px]:block ${
         side === "left" ? "col-start-1" : "col-start-3"
       }`}
       aria-hidden="true"
@@ -49,7 +50,7 @@ function BirdRail({
           />
         );
       })}
-    </aside>
+    </div>
   );
 }
 

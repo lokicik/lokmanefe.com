@@ -25,7 +25,7 @@ I tried everything: changing the resolution, uploading new photos, even restarti
 Nothing helped.  
 And the strangest part? It had worked fine before with both iOS and Android devices.
 
-![img-1](/posts/img-exif-rotation-replicate-ai-img-gen/img-1.webp)
+![Comparison showing rotated AI-generated image output when EXIF orientation metadata is not stripped before sending to Replicate](/posts/img-exif-rotation-replicate-ai-img-gen/img-1.webp)
 ---
 
 ## The Hidden Culprit: EXIF Orientation

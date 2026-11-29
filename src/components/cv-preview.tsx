@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 
 type CvPdfState = {
   url: string | null;
+  blob: Blob | null;
+  renderedCv: Cv | null;
   pages: number;
   rendering: boolean;
   error: boolean;
@@ -16,6 +18,8 @@ type CvPdfState = {
 export function useCvPdf(cv: Cv, enabled: boolean) {
   const [state, setState] = useState<CvPdfState>({
     url: null,
+    blob: null,
+    renderedCv: null,
     pages: 0,
     rendering: true,
     error: false,
@@ -37,7 +41,7 @@ export function useCvPdf(cv: Cv, enabled: boolean) {
         urls.current.push(url);
         // Keep the PDF on screen and the one loading behind it.
         while (urls.current.length > 2) URL.revokeObjectURL(urls.current.shift()!);
-        setState({ url, pages, rendering: false, error: false });
+        setState({ url, blob, renderedCv: cv, pages, rendering: false, error: false });
       } catch (error) {
         console.error(error);
         if (!cancelled) setState((current) => ({ ...current, rendering: false, error: true }));

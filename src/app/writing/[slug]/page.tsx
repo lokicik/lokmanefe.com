@@ -19,6 +19,8 @@ import { absoluteUrl, person, serializeJsonLd, site, socialImage } from "@/lib/s
 export const revalidate = false;
 export const dynamicParams = false;
 
+const wordCountFormatter = new Intl.NumberFormat("en-US");
+
 type Props = {
   params: Promise<{ slug: string }>;
 };
@@ -141,7 +143,7 @@ export default async function WritingPage({ params }: Props) {
                   <span className="hidden items-center gap-1.5 sm:inline-flex">
                     <span aria-hidden="true">·</span>
                     <span className="whitespace-nowrap">
-                      {new Intl.NumberFormat("en-US").format(writing.wordCount)} words
+                      {wordCountFormatter.format(writing.wordCount)} words
                     </span>
                   </span>
                 )}

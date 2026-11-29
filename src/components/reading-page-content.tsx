@@ -3,18 +3,14 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { ChevronDown, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { filterBooks } from "@/lib/archive-filters";
 import type { Book, BookStatus } from "@/lib/markdown-books";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { YearFilterDropdown } from "@/components/year-filter-dropdown";
 
 export type ReadingListBook = Pick<
   Book,
@@ -104,7 +100,6 @@ export function ReadingPageContent({
   const [searchTerm, setSearchTerm] = useState(initialFilters.q);
   const [selectedStatus, setSelectedStatus] = useState(initialFilters.status);
   const [selectedYear, setSelectedYear] = useState(initialFilters.year);
-  const [isYearPopoverOpen, setIsYearPopoverOpen] = useState(false);
 
   useEffect(() => {
     setSearchTerm(initialFilters.q);
@@ -237,7 +232,7 @@ export function ReadingPageContent({
       </header>
 
       <section aria-label="Reading filters" className="mb-10 space-y-4">
-        <div>
+        <search className="block">
           <label htmlFor="reading-search" className="sr-only">
             Search books, authors, or tags
           </label>
@@ -250,6 +245,7 @@ export function ReadingPageContent({
               id="reading-search"
               name="reading-search"
               type="search"
+              enterKeyHint="search"
               autoComplete="off"
               placeholder="Search books, authors, or tags…"
               value={searchTerm}
@@ -269,7 +265,7 @@ export function ReadingPageContent({
               </Button>
             )}
           </div>
-        </div>
+        </search>
 
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="horizontal-scroll -mx-4 min-w-0 flex-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
@@ -308,74 +304,24 @@ export function ReadingPageContent({
           </div>
 
           {showYearFilter && (
-            <Popover
-              open={isYearPopoverOpen}
-              onOpenChange={setIsYearPopoverOpen}
-            >
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-fit shrink-0 gap-2"
-                >
-                  {selectedYear === "all" ? "All years" : selectedYear}
-                  <ChevronDown aria-hidden="true" className="h-4 w-4" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-36 p-1">
-                <Button
-                  variant={selectedYear === "all" ? "secondary" : "ghost"}
-                  size="sm"
-                  asChild
-                  className="w-full justify-start"
-                >
-                  <a
-                    href={filterHref({ year: "all" })}
-                    rel="nofollow"
-                    onClick={(event) => {
-                      setIsYearPopoverOpen(false);
-                      if (!isUnmodifiedLeftClick(event)) return;
-                      event.preventDefault();
-                      setSelectedYear("all");
-                      syncUrl({
-                        q: searchTerm,
-                        status: selectedStatus,
-                        year: "all",
-                      });
-                    }}
-                  >
-                    All years
-                  </a>
-                </Button>
-                {availableYears.map((year) => (
-                  <Button
-                    key={year}
-                    variant={selectedYear === year ? "secondary" : "ghost"}
-                    size="sm"
-                    asChild
-                    className="w-full justify-start"
-                  >
-                    <a
-                      href={filterHref({ year })}
-                      rel="nofollow"
-                      onClick={(event) => {
-                        setIsYearPopoverOpen(false);
-                        if (!isUnmodifiedLeftClick(event)) return;
-                        event.preventDefault();
-                        setSelectedYear(year);
-                        syncUrl({
-                          q: searchTerm,
-                          status: selectedStatus,
-                          year,
-                        });
-                      }}
-                    >
-                      {year}
-                    </a>
-                  </Button>
-                ))}
-              </PopoverContent>
-            </Popover>
+            <YearFilterDropdown
+              selectedYear={selectedYear}
+              availableYears={availableYears}
+              getYearHref={(year) => filterHref({ year })}
+              onSelectYear={(year, event) => {
+                if (!isUnmodifiedLeftClick(event)) return;
+                event.preventDefault();
+                setSelectedYear(year);
+                syncUrl({
+                  q: searchTerm,
+                  status: selectedStatus,
+                  year,
+                });
+              }}
+              className="w-fit shrink-0"
+              triggerClassName="w-fit shrink-0"
+              menuClassName="left-0 sm:left-auto sm:right-0"
+            />
           )}
         </div>
       </section>
@@ -392,7 +338,7 @@ export function ReadingPageContent({
 
         {filteredBooks.length > 0 ? (
           <div className="divide-y divide-border">
-            {filteredBooks.map((book) => {
+            {filteredBooks.map((book, index) => {
               const href = activeQueryString
                 ? `/reading/${book.slug}?back=${encodeURIComponent(
                     `${pathname}?${activeQueryString}`
@@ -400,7 +346,12 @@ export function ReadingPageContent({
                 : `/reading/${book.slug}`;
 
               return (
-                <article key={book.slug} className="py-4">
+                <article
+                  key={book.slug}
+                  className={
+                    index >= 10 ? "reading-row-deferred py-4" : "py-4"
+                  }
+                >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <Link

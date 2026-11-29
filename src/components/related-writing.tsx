@@ -53,11 +53,11 @@ export function RelatedWritings({
                   {writing.type}
                 </Badge>
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <Calendar className="h-3 w-3" />
-                  <time>{formatDate(writing.date)}</time>
+                  <Calendar aria-hidden="true" className="h-3 w-3" />
+                  <time dateTime={writing.date}>{formatDate(writing.date)}</time>
                 </div>
                 <div className="flex items-center gap-1 whitespace-nowrap">
-                  <Clock className="h-3 w-3" />
+                  <Clock aria-hidden="true" className="h-3 w-3" />
                   <span>{writing.readingTime} min read</span>
                 </div>
               </div>

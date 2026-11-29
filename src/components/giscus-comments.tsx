@@ -14,6 +14,22 @@ interface GiscusCommentsProps {
   emitMetadata?: boolean;
 }
 
+// Theme handling - map custom themes to appropriate Giscus themes
+function getGiscusTheme(theme: string): "dark" | "dark_dimmed" | "light" {
+  switch (theme) {
+    case "dark":
+    case "soft-dark":
+      return "dark";
+    case "blue":
+      return "dark_dimmed"; // Works well with blue theme
+    case "sepia":
+      return "light"; // Sepia is light-based
+    case "light":
+    default:
+      return "light";
+  }
+}
+
 export function GiscusComments({
   repo,
   repoId,
@@ -78,22 +94,6 @@ export function GiscusComments({
     scriptElement.setAttribute("data-lang", "en");
     scriptElement.setAttribute("data-loading", "lazy");
 
-    // Theme handling - map your custom themes to appropriate Giscus themes
-    const getGiscusTheme = (theme: string) => {
-      switch (theme) {
-        case "dark":
-        case "soft-dark":
-          return "dark";
-        case "blue":
-          return "dark_dimmed"; // Works well with blue theme
-        case "sepia":
-          return "light"; // Sepia is light-based
-        case "light":
-        default:
-          return "light";
-      }
-    };
-
     const giscusTheme = getGiscusTheme(resolvedTheme || "light");
     scriptElement.setAttribute("data-theme", giscusTheme);
 
@@ -117,22 +117,6 @@ export function GiscusComments({
       "iframe.giscus-frame"
     );
     if (!iframe) return;
-
-    // Use the same theme mapping function
-    const getGiscusTheme = (theme: string) => {
-      switch (theme) {
-        case "dark":
-        case "soft-dark":
-          return "dark";
-        case "blue":
-          return "dark_dimmed"; // Works well with blue theme
-        case "sepia":
-          return "light"; // Sepia is light-based
-        case "light":
-        default:
-          return "light";
-      }
-    };
 
     const giscusTheme = getGiscusTheme(resolvedTheme || "light");
 
