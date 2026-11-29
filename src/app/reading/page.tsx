@@ -1,5 +1,8 @@
 import { getBooks, getBookStats } from "@/lib/markdown-books";
-import { ReadingPageContent } from "@/components/reading-page-content";
+import {
+  ReadingPageContent,
+  type ReadingListBook,
+} from "@/components/reading-page-content";
 import { Metadata } from "next";
 import { absoluteUrl, serializeJsonLd, site, socialImage } from "@/lib/seo";
 import { serializeSearchParams, type ArchiveSearchParams } from "@/lib/archive-params";
@@ -41,6 +44,19 @@ export default async function ReadingPage({ searchParams }: {
   // Calculate all data on the server side
   const stats = getBookStats(books);
 
+  const readingListBooks: ReadingListBook[] = books.map((book) => ({
+    slug: book.slug,
+    title: book.title,
+    author: book.author,
+    status: book.status,
+    pages: book.pages,
+    currentPage: book.currentPage,
+    progress: book.progress,
+    startDate: book.startDate,
+    completedDate: book.completedDate,
+    tags: book.tags,
+  }));
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -68,15 +84,17 @@ export default async function ReadingPage({ searchParams }: {
     },
   };
 
-  // Additional calculations (currently unused) can be re-added when the UI supports them
-
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <ReadingPageContent books={books} stats={stats} queryString={queryString} />
+      <ReadingPageContent
+        books={readingListBooks}
+        stats={stats}
+        queryString={queryString}
+      />
     </>
   );
 }

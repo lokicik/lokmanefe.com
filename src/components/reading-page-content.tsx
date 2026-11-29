@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ChevronDown, Search, X } from "lucide-react";
 import { filterBooks } from "@/lib/archive-filters";
@@ -16,8 +16,22 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
+export type ReadingListBook = Pick<
+  Book,
+  | "slug"
+  | "title"
+  | "author"
+  | "status"
+  | "pages"
+  | "currentPage"
+  | "progress"
+  | "startDate"
+  | "completedDate"
+  | "tags"
+>;
+
 interface ReadingPageContentProps {
-  books: Book[];
+  books: ReadingListBook[];
   queryString: string;
   stats: {
     totalBooks: number;
@@ -34,50 +48,125 @@ interface ReadingPageContentProps {
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
-export function ReadingPageContent({ books, stats, queryString }: ReadingPageContentProps) {
-  const router = useRouter();
+function parseReadingFilters(qs: string) {
+  const params = new URLSearchParams(qs);
+  return {
+    q: params.get("q") ?? "",
+    status: params.get("status") || "currently-reading",
+    year: params.get("year") || "all",
+  };
+}
+
+function buildReadingQueryString({
+  q,
+  status,
+  year,
+}: {
+  q: string;
+  status: string;
+  year: string;
+}): string {
+  const params = new URLSearchParams();
+  const trimmedQuery = q.trim();
+  if (trimmedQuery) {
+    params.set("q", trimmedQuery);
+  }
+  if (status !== "currently-reading") {
+    params.set("status", status);
+  }
+  if (year !== "all") {
+    params.set("year", year);
+  }
+  return params.toString();
+}
+
+function isUnmodifiedLeftClick(event: MouseEvent<HTMLAnchorElement>) {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+export function ReadingPageContent({
+  books,
+  stats,
+  queryString,
+}: ReadingPageContentProps) {
   const pathname = usePathname();
-  const searchParams = useMemo(() => new URLSearchParams(queryString), [queryString]);
-  const queryFromUrl = searchParams.get("q") ?? "";
-  const [searchTerm, setSearchTerm] = useState(queryFromUrl);
+  const initialFilters = useMemo(
+    () => parseReadingFilters(queryString),
+    [queryString]
+  );
+  const [searchTerm, setSearchTerm] = useState(initialFilters.q);
+  const [selectedStatus, setSelectedStatus] = useState(initialFilters.status);
+  const [selectedYear, setSelectedYear] = useState(initialFilters.year);
   const [isYearPopoverOpen, setIsYearPopoverOpen] = useState(false);
 
-  const selectedStatus = searchParams.get("status") || "currently-reading";
-  const selectedYear = searchParams.get("year") || "all";
+  useEffect(() => {
+    setSearchTerm(initialFilters.q);
+    setSelectedStatus(initialFilters.status);
+    setSelectedYear(initialFilters.year);
+  }, [initialFilters]);
 
   useEffect(() => {
-    setSearchTerm(queryFromUrl);
-  }, [queryFromUrl]);
+    const controller = new AbortController();
+    const syncFromLocation = () => {
+      const parsed = parseReadingFilters(window.location.search.slice(1));
+      setSearchTerm(parsed.q);
+      setSelectedStatus(parsed.status);
+      setSelectedYear(parsed.year);
+    };
+    window.addEventListener("popstate", syncFromLocation, {
+      signal: controller.signal,
+    });
+    return () => controller.abort();
+  }, []);
+
+  const syncUrl = useCallback(
+    (next: { q: string; status: string; year: string }) => {
+      const query = buildReadingQueryString(next);
+      const nextUrl = query ? `${pathname}?${query}` : pathname;
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (nextUrl !== currentUrl) {
+        window.history.replaceState(null, "", nextUrl);
+      }
+    },
+    [pathname]
+  );
 
   useEffect(() => {
-    if (searchTerm.trim() === queryFromUrl) return;
+    const currentQ = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (searchTerm.trim() === currentQ) return;
 
     const timeout = window.setTimeout(() => {
-      const params = new URLSearchParams(searchParams);
-      if (searchTerm.trim()) {
-        params.set("q", searchTerm.trim());
-      } else {
-        params.delete("q");
-      }
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, {
-        scroll: false,
-      });
+      syncUrl({ q: searchTerm, status: selectedStatus, year: selectedYear });
     }, 250);
 
     return () => window.clearTimeout(timeout);
-  }, [pathname, queryFromUrl, router, searchParams, searchTerm]);
+  }, [searchTerm, selectedStatus, selectedYear, syncUrl]);
 
-  const filterHref = (key: string, value: string, defaultValue: string) => {
-    const params = new URLSearchParams(searchParams);
-    if (value === defaultValue) {
-      params.delete(key);
-    } else {
-      params.set(key, value);
-    }
-    const query = params.toString();
+  const filterHref = (overrides: { status?: string; year?: string }) => {
+    const query = buildReadingQueryString({
+      q: searchTerm,
+      status: overrides.status ?? selectedStatus,
+      year: overrides.year ?? selectedYear,
+    });
     return query ? `${pathname}?${query}` : pathname;
   };
+
+  const activeQueryString = useMemo(
+    () =>
+      buildReadingQueryString({
+        q: searchTerm,
+        status: selectedStatus,
+        year: selectedYear,
+      }),
+    [searchTerm, selectedStatus, selectedYear]
+  );
 
   const availableYears = useMemo(() => {
     return Array.from(
@@ -118,7 +207,12 @@ export function ReadingPageContent({ books, stats, queryString }: ReadingPageCon
   );
 
   const filteredBooks = useMemo(
-    () => filterBooks(books, { q: searchTerm, status: selectedStatus, year: selectedYear }),
+    () =>
+      filterBooks(books, {
+        q: searchTerm,
+        status: selectedStatus,
+        year: selectedYear,
+      }),
     [books, searchTerm, selectedStatus, selectedYear]
   );
 
@@ -189,15 +283,25 @@ export function ReadingPageContent({ books, stats, queryString }: ReadingPageCon
                   size="sm"
                   asChild
                 >
-                  <Link
-                    href={filterHref("status", option.value, "currently-reading")}
-                    replace
-                    scroll={false}
-                    prefetch={false}
-                    aria-current={selectedStatus === option.value ? "page" : undefined}
+                  <a
+                    href={filterHref({ status: option.value })}
+                    rel="nofollow"
+                    aria-current={
+                      selectedStatus === option.value ? "page" : undefined
+                    }
+                    onClick={(event) => {
+                      if (!isUnmodifiedLeftClick(event)) return;
+                      event.preventDefault();
+                      setSelectedStatus(option.value);
+                      syncUrl({
+                        q: searchTerm,
+                        status: option.value,
+                        year: selectedYear,
+                      });
+                    }}
                   >
                     {option.label} ({numberFormatter.format(option.count)})
-                  </Link>
+                  </a>
                 </Button>
               ))}
             </div>
@@ -225,9 +329,23 @@ export function ReadingPageContent({ books, stats, queryString }: ReadingPageCon
                   asChild
                   className="w-full justify-start"
                 >
-                  <Link href={filterHref("year", "all", "all")} replace scroll={false} prefetch={false} onClick={() => setIsYearPopoverOpen(false)}>
+                  <a
+                    href={filterHref({ year: "all" })}
+                    rel="nofollow"
+                    onClick={(event) => {
+                      setIsYearPopoverOpen(false);
+                      if (!isUnmodifiedLeftClick(event)) return;
+                      event.preventDefault();
+                      setSelectedYear("all");
+                      syncUrl({
+                        q: searchTerm,
+                        status: selectedStatus,
+                        year: "all",
+                      });
+                    }}
+                  >
                     All years
-                  </Link>
+                  </a>
                 </Button>
                 {availableYears.map((year) => (
                   <Button
@@ -237,9 +355,23 @@ export function ReadingPageContent({ books, stats, queryString }: ReadingPageCon
                     asChild
                     className="w-full justify-start"
                   >
-                    <Link href={filterHref("year", year, "all")} replace scroll={false} prefetch={false} onClick={() => setIsYearPopoverOpen(false)}>
+                    <a
+                      href={filterHref({ year })}
+                      rel="nofollow"
+                      onClick={(event) => {
+                        setIsYearPopoverOpen(false);
+                        if (!isUnmodifiedLeftClick(event)) return;
+                        event.preventDefault();
+                        setSelectedYear(year);
+                        syncUrl({
+                          q: searchTerm,
+                          status: selectedStatus,
+                          year,
+                        });
+                      }}
+                    >
                       {year}
-                    </Link>
+                    </a>
                   </Button>
                 ))}
               </PopoverContent>
@@ -261,10 +393,11 @@ export function ReadingPageContent({ books, stats, queryString }: ReadingPageCon
         {filteredBooks.length > 0 ? (
           <div className="divide-y divide-border">
             {filteredBooks.map((book) => {
-              const backUrl = queryString ? `${pathname}?${queryString}` : pathname;
-              const href = `/reading/${book.slug}?back=${encodeURIComponent(
-                backUrl
-              )}`;
+              const href = activeQueryString
+                ? `/reading/${book.slug}?back=${encodeURIComponent(
+                    `${pathname}?${activeQueryString}`
+                  )}`
+                : `/reading/${book.slug}`;
 
               return (
                 <article key={book.slug} className="py-4">

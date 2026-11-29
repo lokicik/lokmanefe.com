@@ -1,10 +1,7 @@
-import { getBookBySlug, getBooks } from "@/lib/markdown-books";
+import { getBookBySlug, getBookWithContent, getBooks } from "@/lib/markdown-books";
 import { BookPageContent } from "@/components/book-page-content";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import fs from "fs";
-import path from "path";
-import matter from "gray-matter";
 import { remark } from "remark";
 import html from "remark-html";
 import remarkGfm from "remark-gfm";
@@ -66,11 +63,13 @@ export async function generateStaticParams() {
 
 export default async function BookPage({ params }: Props) {
   const { slug } = await params;
-  const book = await getBookBySlug(slug);
+  const entry = await getBookWithContent(slug);
 
-  if (!book) {
+  if (!entry) {
     notFound();
   }
+
+  const { book, content } = entry;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -99,17 +98,8 @@ export default async function BookPage({ params }: Props) {
     } : undefined,
   };
 
-  // Get the rendered markdown content
-  const booksDirectory = path.join(process.cwd(), "content/books");
-  const fullPath = path.join(booksDirectory, `${slug}.md`);
-
   let renderedContent = "";
-
-  if (fs.existsSync(fullPath)) {
-    const fileContents = fs.readFileSync(fullPath, "utf8");
-    const { content } = matter(fileContents);
-
-    // Render markdown to HTML
+  if (content) {
     const processedContent = await remark()
       .use(remarkGfm)
       .use(html)

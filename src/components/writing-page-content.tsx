@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Calendar, ChevronDown, Clock, Search, X } from "lucide-react";
 import { filterWritings } from "@/lib/archive-filters";
 import type { MarkdownWriting } from "@/lib/markdown-writing";
@@ -16,25 +16,117 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
+export type WritingListItem = Pick<
+  MarkdownWriting,
+  | "slug"
+  | "title"
+  | "date"
+  | "type"
+  | "tags"
+  | "excerpt"
+  | "description"
+  | "wordCount"
+  | "readingTime"
+  | "content"
+>;
+
 interface WritingsPageContentProps {
-  initialWritings: MarkdownWriting[];
+  initialWritings: WritingListItem[];
   queryString: string;
+}
+
+const numberFormatter = new Intl.NumberFormat("en-US");
+
+function parseWritingFilters(qs: string) {
+  const params = new URLSearchParams(qs);
+  return {
+    q: params.get("q") ?? "",
+    filter: params.get("filter") || "all",
+    year: params.get("year") || "all",
+  };
+}
+
+function buildWritingQueryString({
+  q,
+  filter,
+  year,
+}: {
+  q: string;
+  filter: string;
+  year: string;
+}): string {
+  const params = new URLSearchParams();
+  const trimmedQuery = q.trim();
+  if (trimmedQuery) {
+    params.set("q", trimmedQuery);
+  }
+  if (filter !== "all") {
+    params.set("filter", filter);
+  }
+  if (year !== "all") {
+    params.set("year", year);
+  }
+  return params.toString();
+}
+
+function isUnmodifiedLeftClick(event: MouseEvent<HTMLAnchorElement>) {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
 }
 
 export function WritingsPageContent({
   initialWritings,
   queryString,
 }: WritingsPageContentProps) {
-  const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useMemo(() => new URLSearchParams(queryString), [queryString]);
-  const queryFromUrl = searchParams.get("q") ?? "";
-  const [searchQuery, setSearchQuery] = useState(queryFromUrl);
+  const initialFilters = useMemo(
+    () => parseWritingFilters(queryString),
+    [queryString]
+  );
+  const [searchQuery, setSearchQuery] = useState(initialFilters.q);
+  const [activeFilter, setActiveFilter] = useState(initialFilters.filter);
+  const [selectedYear, setSelectedYear] = useState(initialFilters.year);
   const [isYearPopoverOpen, setIsYearPopoverOpen] = useState(false);
 
-  const activeFilter = searchParams.get("filter") || "all";
-  const selectedYear = searchParams.get("year") || "all";
-  const showSearch = initialWritings.length >= 6 || Boolean(queryFromUrl);
+  const showSearch = initialWritings.length >= 6 || Boolean(initialFilters.q);
+
+  useEffect(() => {
+    setSearchQuery(initialFilters.q);
+    setActiveFilter(initialFilters.filter);
+    setSelectedYear(initialFilters.year);
+  }, [initialFilters]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const syncFromLocation = () => {
+      const parsed = parseWritingFilters(window.location.search.slice(1));
+      setSearchQuery(parsed.q);
+      setActiveFilter(parsed.filter);
+      setSelectedYear(parsed.year);
+    };
+    window.addEventListener("popstate", syncFromLocation, {
+      signal: controller.signal,
+    });
+    return () => controller.abort();
+  }, []);
+
+  const syncUrl = useCallback(
+    (next: { q: string; filter: string; year: string }) => {
+      const query = buildWritingQueryString(next);
+      const nextUrl = query ? `${pathname}?${query}` : pathname;
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (nextUrl !== currentUrl) {
+        window.history.replaceState(null, "", nextUrl);
+      }
+    },
+    [pathname]
+  );
 
   const counts = useMemo(
     () => ({
@@ -60,41 +152,33 @@ export function WritingsPageContent({
   const showYearFilter = availableYears.length > 1 || selectedYear !== "all";
 
   useEffect(() => {
-    setSearchQuery(queryFromUrl);
-  }, [queryFromUrl]);
-
-  useEffect(() => {
-    if (!showSearch || searchQuery.trim() === queryFromUrl) return;
+    if (!showSearch) return;
+    const currentQ = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (searchQuery.trim() === currentQ) return;
 
     const timeout = window.setTimeout(() => {
-      const params = new URLSearchParams(searchParams);
-      if (searchQuery.trim()) {
-        params.set("q", searchQuery.trim());
-      } else {
-        params.delete("q");
-      }
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, {
-        scroll: false,
-      });
+      syncUrl({ q: searchQuery, filter: activeFilter, year: selectedYear });
     }, 250);
 
     return () => window.clearTimeout(timeout);
-  }, [pathname, queryFromUrl, router, searchParams, searchQuery, showSearch]);
+  }, [activeFilter, searchQuery, selectedYear, showSearch, syncUrl]);
 
-  const filterHref = (key: string, value: string, defaultValue: string) => {
-    const params = new URLSearchParams(searchParams);
-    if (value === defaultValue) {
-      params.delete(key);
-    } else {
-      params.set(key, value);
-    }
-    const query = params.toString();
+  const filterHref = (overrides: { filter?: string; year?: string }) => {
+    const query = buildWritingQueryString({
+      q: searchQuery,
+      filter: overrides.filter ?? activeFilter,
+      year: overrides.year ?? selectedYear,
+    });
     return query ? `${pathname}?${query}` : pathname;
   };
 
   const filteredWritings = useMemo(
-    () => filterWritings(initialWritings, { q: searchQuery, filter: activeFilter, year: selectedYear }),
+    () =>
+      filterWritings(initialWritings, {
+        q: searchQuery,
+        filter: activeFilter,
+        year: selectedYear,
+      }),
     [initialWritings, searchQuery, activeFilter, selectedYear]
   );
 
@@ -153,27 +237,69 @@ export function WritingsPageContent({
                   size="sm"
                   asChild
                 >
-                  <Link href={filterHref("filter", "all", "all")} replace scroll={false} prefetch={false} aria-current={activeFilter === "all" ? "page" : undefined}>
+                  <a
+                    href={filterHref({ filter: "all" })}
+                    rel="nofollow"
+                    aria-current={activeFilter === "all" ? "page" : undefined}
+                    onClick={(event) => {
+                      if (!isUnmodifiedLeftClick(event)) return;
+                      event.preventDefault();
+                      setActiveFilter("all");
+                      syncUrl({
+                        q: searchQuery,
+                        filter: "all",
+                        year: selectedYear,
+                      });
+                    }}
+                  >
                     All ({counts.all})
-                  </Link>
+                  </a>
                 </Button>
                 <Button
                   variant={activeFilter === "article" ? "default" : "outline"}
                   size="sm"
                   asChild
                 >
-                  <Link href={filterHref("filter", "article", "all")} replace scroll={false} prefetch={false} aria-current={activeFilter === "article" ? "page" : undefined}>
+                  <a
+                    href={filterHref({ filter: "article" })}
+                    rel="nofollow"
+                    aria-current={activeFilter === "article" ? "page" : undefined}
+                    onClick={(event) => {
+                      if (!isUnmodifiedLeftClick(event)) return;
+                      event.preventDefault();
+                      setActiveFilter("article");
+                      syncUrl({
+                        q: searchQuery,
+                        filter: "article",
+                        year: selectedYear,
+                      });
+                    }}
+                  >
                     Articles ({counts.articles})
-                  </Link>
+                  </a>
                 </Button>
                 <Button
                   variant={activeFilter === "story" ? "default" : "outline"}
                   size="sm"
                   asChild
                 >
-                  <Link href={filterHref("filter", "story", "all")} replace scroll={false} prefetch={false} aria-current={activeFilter === "story" ? "page" : undefined}>
+                  <a
+                    href={filterHref({ filter: "story" })}
+                    rel="nofollow"
+                    aria-current={activeFilter === "story" ? "page" : undefined}
+                    onClick={(event) => {
+                      if (!isUnmodifiedLeftClick(event)) return;
+                      event.preventDefault();
+                      setActiveFilter("story");
+                      syncUrl({
+                        q: searchQuery,
+                        filter: "story",
+                        year: selectedYear,
+                      });
+                    }}
+                  >
                     Stories ({counts.stories})
-                  </Link>
+                  </a>
                 </Button>
               </div>
             )}
@@ -196,9 +322,23 @@ export function WritingsPageContent({
                     asChild
                     className="w-full justify-start"
                   >
-                    <Link href={filterHref("year", "all", "all")} replace scroll={false} prefetch={false} onClick={() => setIsYearPopoverOpen(false)}>
+                    <a
+                      href={filterHref({ year: "all" })}
+                      rel="nofollow"
+                      onClick={(event) => {
+                        setIsYearPopoverOpen(false);
+                        if (!isUnmodifiedLeftClick(event)) return;
+                        event.preventDefault();
+                        setSelectedYear("all");
+                        syncUrl({
+                          q: searchQuery,
+                          filter: activeFilter,
+                          year: "all",
+                        });
+                      }}
+                    >
                       All years
-                    </Link>
+                    </a>
                   </Button>
                   {availableYears.map((year) => (
                     <Button
@@ -208,9 +348,23 @@ export function WritingsPageContent({
                       asChild
                       className="w-full justify-start"
                     >
-                      <Link href={filterHref("year", year, "all")} replace scroll={false} prefetch={false} onClick={() => setIsYearPopoverOpen(false)}>
+                      <a
+                        href={filterHref({ year })}
+                        rel="nofollow"
+                        onClick={(event) => {
+                          setIsYearPopoverOpen(false);
+                          if (!isUnmodifiedLeftClick(event)) return;
+                          event.preventDefault();
+                          setSelectedYear(year);
+                          syncUrl({
+                            q: searchQuery,
+                            filter: activeFilter,
+                            year,
+                          });
+                        }}
+                      >
                         {year}
-                      </Link>
+                      </a>
                     </Button>
                   ))}
                 </PopoverContent>
@@ -257,7 +411,7 @@ export function WritingsPageContent({
                     </span>
                     {writing.wordCount > 0 && (
                       <span className="hidden whitespace-nowrap sm:inline">
-                        {new Intl.NumberFormat("en-US").format(writing.wordCount)} words
+                        {numberFormatter.format(writing.wordCount)} words
                       </span>
                     )}
                   </div>

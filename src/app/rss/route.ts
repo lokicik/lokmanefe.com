@@ -88,7 +88,9 @@ export async function GET() {
 
   return new Response(rss, {
     headers: {
-      "Content-Type": "application/rss+xml",
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control":
+        "public, max-age=3600, s-maxage=31536000, stale-while-revalidate=86400",
     },
   });
 }

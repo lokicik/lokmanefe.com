@@ -25,39 +25,49 @@ export function Navigation() {
   const pathname = usePathname();
 
   useEffect(() => {
+    const controller = new AbortController();
     const syncHash = () => {
       setActiveHash(window.location.hash);
       setIsMobileMenuOpen(false);
     };
     syncHash();
-    window.addEventListener("hashchange", syncHash);
-    window.addEventListener("popstate", syncHash);
-    return () => {
-      window.removeEventListener("hashchange", syncHash);
-      window.removeEventListener("popstate", syncHash);
-    };
+    window.addEventListener("hashchange", syncHash, {
+      signal: controller.signal,
+    });
+    window.addEventListener("popstate", syncHash, {
+      signal: controller.signal,
+    });
+    return () => controller.abort();
   }, [pathname]);
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
 
+    const controller = new AbortController();
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       setIsMobileMenuOpen(false);
       mobileMenuButtonRef.current?.focus();
     };
 
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
+    document.addEventListener("keydown", closeOnEscape, {
+      signal: controller.signal,
+    });
+    return () => controller.abort();
   }, [isMobileMenuOpen]);
 
   const handleNavigate = (href: string) => {
-    // Collapse the header before Next.js measures the anchor's scroll position.
-    // Client-side Link navigation does not always emit a native hashchange.
-    flushSync(() => {
-      setIsMobileMenuOpen(false);
-      setActiveHash(href.includes("#") ? `#${href.split("#")[1]}` : "");
-    });
+    const nextHash = href.includes("#") ? `#${href.split("#")[1]}` : "";
+    if (isMobileMenuOpen) {
+      // Collapse the header before Next.js measures the anchor's scroll position.
+      // Client-side Link navigation does not always emit a native hashchange.
+      flushSync(() => {
+        setIsMobileMenuOpen(false);
+        setActiveHash(nextHash);
+      });
+      return;
+    }
+    setActiveHash(nextHash);
   };
 
   const isLinkActive = (href: string) => {
@@ -78,11 +88,8 @@ export function Navigation() {
     );
 
   return (
-    <nav
-      aria-label="Primary navigation"
-      className="site-navigation sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/75"
-    >
-      <div className="mx-auto max-w-4xl px-4">
+    <header className="site-navigation sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+      <nav aria-label="Primary navigation" className="mx-auto max-w-4xl px-4">
         <div className="flex h-16 items-center justify-between">
           <Link
             href="/"
@@ -93,12 +100,17 @@ export function Navigation() {
             <ParrotIcon size={32} />
           </Link>
 
-          <div className="hidden items-center gap-6 md:flex">
-            <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1 md:gap-6">
+            <div className="hidden items-center gap-4 md:flex">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch={
+                    link.href === "/" || link.href === "/#projects"
+                      ? undefined
+                      : false
+                  }
                   onNavigate={() => handleNavigate(link.href)}
                   aria-current={isLinkActive(link.href) ? "page" : undefined}
                   className={navLinkClass(link.href)}
@@ -108,23 +120,20 @@ export function Navigation() {
               ))}
             </div>
 
-            <div className="flex items-center gap-1 border-l pl-4">
-              <AppearancePicker />
-              <ThemeToggle />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1 md:hidden">
             <Link
               href="/#projects"
               onNavigate={() => handleNavigate("/#projects")}
               aria-current={isLinkActive("/#projects") ? "page" : undefined}
-              className={navLinkClass("/#projects")}
+              className={cn(navLinkClass("/#projects"), "md:hidden")}
             >
               Projects
             </Link>
-            <AppearancePicker />
-            <ThemeToggle />
+
+            <div className="flex items-center gap-1 md:border-l md:pl-4">
+              <AppearancePicker />
+              <ThemeToggle />
+            </div>
+
             <Button
               ref={mobileMenuButtonRef}
               variant="ghost"
@@ -133,7 +142,7 @@ export function Navigation() {
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation"
               aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
-              className="touch-target"
+              className="touch-target md:hidden"
             >
               {isMobileMenuOpen ? (
                 <X aria-hidden="true" className="h-5 w-5" />
@@ -152,6 +161,11 @@ export function Navigation() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch={
+                    link.href === "/" || link.href === "/#projects"
+                      ? undefined
+                      : false
+                  }
                   aria-current={isLinkActive(link.href) ? "page" : undefined}
                   className={cn(
                     "flex min-h-11 items-center rounded-md px-3 text-base font-medium transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -164,7 +178,7 @@ export function Navigation() {
               ))}
           </div>
         )}
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 }

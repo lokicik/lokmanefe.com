@@ -3,7 +3,6 @@ import { site } from "./src/lib/seo";
 
 const nextConfig: NextConfig = {
   pageExtensions: ["js", "jsx", "ts", "tsx"],
-  output: "standalone",
   async redirects() {
     return [
       ...["lokmanefe.com", "lokmanbaturayefe.com", "www.lokmanbaturayefe.com"].map((host) => ({
@@ -55,26 +54,45 @@ const nextConfig: NextConfig = {
   },
   // Configure headers for better caching
   async headers() {
-    // `next dev` serves chunks and assets at unhashed URLs, so a year of
-    // immutable caching would keep running stale code after edits.
+    // `next dev` serves chunks and assets at unhashed URLs, so aggressive
+    // caching would keep running stale code after edits.
     if (process.env.NODE_ENV !== "production") return [];
 
     return [
       {
-        source: '/:all*(svg|jpg|png|gif|ico|webp|woff|woff2)',
+        source: "/:path*.:ext(woff|woff2|ttf)",
         headers: [
           {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
           },
         ],
       },
       {
-        source: '/_next/static/:path*',
+        source: "/:path*.:ext(svg|jpg|jpeg|png|gif|ico|webp|avif)",
         headers: [
           {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            key: "Cache-Control",
+            value:
+              "public, max-age=86400, s-maxage=31536000, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/writing",
+        headers: [
+          {
+            key: "Vercel-CDN-Cache-Control",
+            value: "public, s-maxage=31536000, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/reading",
+        headers: [
+          {
+            key: "Vercel-CDN-Cache-Control",
+            value: "public, s-maxage=31536000, stale-while-revalidate=86400",
           },
         ],
       },

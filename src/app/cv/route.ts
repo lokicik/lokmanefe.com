@@ -1,23 +1,25 @@
-import { CV_URL } from "@/lib/utils";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-// Always read and stream the current PDF; never serve a build-time/CDN-cached copy.
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Resume PDF ships with each deploy; Vercel purges edge cache on deploy.
+export const dynamic = "force-static";
+export const revalidate = false;
 
 export async function GET() {
   try {
-    const pdfPath = path.join(process.cwd(), "public", CV_URL.replace(/^\//, ""));
+    const pdfPath = path.join(
+      process.cwd(),
+      "public",
+      "Lokman-Efe-Software-Engineer-Resume.pdf"
+    );
     const pdf = await readFile(pdfPath);
 
     return new Response(pdf, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": "inline; filename=\"Lokman-Efe-Software-Engineer-Resume.pdf\"",
-        "Cache-Control": "no-store, no-cache, max-age=0, must-revalidate",
-        "Pragma": "no-cache",
-        "Expires": "0",
+        "Content-Disposition":
+          'inline; filename="Lokman-Efe-Software-Engineer-Resume.pdf"',
+        "Cache-Control": "public, max-age=0, s-maxage=31536000, must-revalidate",
       },
     });
   } catch {

@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { cache } from "react";
 import matter from "gray-matter";
 import { contentDate } from "@/lib/content-date";
 import { remark } from "remark";
@@ -81,7 +82,15 @@ export type Book = {
   progress: number; // calculated percentage
 };
 
+export type BookWithContent = {
+  book: Book;
+  content: string;
+};
+
 const booksDirectory = path.join(process.cwd(), "content/books");
+const isProd = process.env.NODE_ENV === "production";
+let cachedBooks: Book[] | null = null;
+const cachedBooksBySlug = new Map<string, BookWithContent>();
 
 // Calculate progress percentage
 function calculateProgress(currentPage: number, totalPages: number): number {
@@ -89,57 +98,46 @@ function calculateProgress(currentPage: number, totalPages: number): number {
   return Math.min(Math.round((currentPage / totalPages) * 100), 100);
 }
 
-// Parse book notes from markdown content
-async function parseBookNotes(content: string): Promise<BookNote[]> {
-  const notes: BookNote[] = [];
+function parseBookFile(slug: string, fullPath: string): BookWithContent {
+  const fileContents = fs.readFileSync(fullPath, "utf8");
+  const { data, content } = matter(fileContents);
+  const stats = fs.statSync(fullPath);
 
-  // Split content by chapter headings (## Chapter X or ## Part X)
-  const sections = content.split(/^## (Chapter|Part|Section) (.+)$/gm);
+  const currentPage = data.currentPage || 0;
+  const totalPages = data.pageCount || data.pages || 0;
+  const progress = calculateProgress(currentPage, totalPages);
 
-  for (let i = 1; i < sections.length; i += 3) {
-    const type = sections[i]; // Chapter, Part, Section
-    const title = sections[i + 1];
-    const noteContent = sections[i + 2] || "";
+  const book: Book = {
+    slug,
+    title: data.title || slug,
+    author: data.author || "Unknown Author",
+    isbn: data.isbn,
+    pages: totalPages,
+    currentPage,
+    status: data.status || "not-started",
+    startDate: data.startDate,
+    completedDate: data.completionDate || data.completedDate,
+    datePublished: data.publicationDate || data.datePublished,
+    rating: data.rating,
+    description: data.description || "",
+    disclaimer: data.disclaimer,
+    coverImage: data.coverImage,
+    tags: data.tags || [],
+    notes: [],
+    createdAt: data.startDate ? new Date(data.startDate) : stats.birthtime,
+    updatedAt: stats.mtime,
+    lastModified: contentDate(data.lastModified),
+    progress,
+  };
 
-    // Extract date from the first line if it exists (format: _Date: YYYY-MM-DD_ or *Date: YYYY-MM-DD*)
-    const dateMatch = noteContent.match(/^[_*]Date: (\d{4}-\d{2}-\d{2})[_*]/m);
-    const date = dateMatch
-      ? dateMatch[1]
-      : new Date().toISOString().split("T")[0];
-
-    // Extract page numbers (format: _Pages: 123-145_ or *Pages: 123-145*)
-    const pageMatch = noteContent.match(/^[_*]Pages: (.+)[_*]/m);
-    const pageNumbers = pageMatch ? pageMatch[1] : undefined;
-
-    // Extract key takeaways (format: ### Key Takeaways followed by bullet points)
-    const takeawaysMatch = noteContent.match(
-      /### Key Takeaways\s*((?:[-*] .+\n?)+)/
-    );
-    const keyTakeaways = takeawaysMatch
-      ? takeawaysMatch[1]
-          .split("\n")
-          .filter((line) => line.trim())
-          .map((line) => line.replace(/^[-*] /, ""))
-      : undefined;
-
-    // Render markdown content to HTML
-    const renderedContent = await renderMarkdownContent(noteContent.trim());
-
-    notes.push({
-      chapter: `${type} ${title}`,
-      title: title.trim(),
-      date,
-      content: noteContent.trim(),
-      renderedContent,
-      pageNumbers,
-      keyTakeaways,
-    });
-  }
-
-  return notes;
+  return { book, content };
 }
 
-export async function getBooks(): Promise<Book[]> {
+export const getBooks = cache(async (): Promise<Book[]> => {
+  if (isProd && cachedBooks) {
+    return cachedBooks;
+  }
+
   try {
     if (!fs.existsSync(booksDirectory)) {
       return [];
@@ -152,43 +150,16 @@ export async function getBooks(): Promise<Book[]> {
 
     for (const fileName of markdownFiles) {
       const fullPath = path.join(booksDirectory, fileName);
-      const fileContents = fs.readFileSync(fullPath, "utf8");
-      const { data, content } = matter(fileContents);
-
       const slug = fileName.replace(/\.md$/, "");
-      const stats = fs.statSync(fullPath);
-
-      const currentPage = data.currentPage || 0;
-      const totalPages = data.pageCount || data.pages || 0;
-      const progress = calculateProgress(currentPage, totalPages);
-      const notes = await parseBookNotes(content);
-
-      books.push({
-        slug,
-        title: data.title || slug,
-        author: data.author || "Unknown Author",
-        isbn: data.isbn,
-        pages: totalPages,
-        currentPage,
-        status: data.status || "not-started",
-        startDate: data.startDate,
-        completedDate: data.completionDate || data.completedDate,
-        datePublished: data.publicationDate || data.datePublished,
-        rating: data.rating,
-        description: data.description || "",
-        disclaimer: data.disclaimer,
-        coverImage: data.coverImage,
-        tags: data.tags || [],
-        notes,
-        createdAt: data.startDate ? new Date(data.startDate) : stats.birthtime,
-        updatedAt: stats.mtime,
-        lastModified: contentDate(data.lastModified),
-        progress,
-      });
+      const entry = parseBookFile(slug, fullPath);
+      if (isProd) {
+        cachedBooksBySlug.set(slug, entry);
+      }
+      books.push(entry.book);
     }
 
     // Sort by date: completed books by completion date, others by start date
-    return books.sort((a, b) => {
+    books.sort((a, b) => {
       const dateA = a.status === "completed" ? a.completedDate : a.startDate;
       const dateB = b.status === "completed" ? b.completedDate : b.startDate;
 
@@ -202,56 +173,49 @@ export async function getBooks(): Promise<Book[]> {
 
       return timeB - timeA;
     });
+
+    if (isProd) {
+      cachedBooks = books;
+    }
+
+    return books;
   } catch (error) {
     console.error("Error reading books:", error);
     return [];
   }
-}
+});
 
-export async function getBookBySlug(slug: string): Promise<Book | null> {
-  try {
-    const fullPath = path.join(booksDirectory, `${slug}.md`);
-
-    if (!fs.existsSync(fullPath)) {
-      return null;
+export const getBookWithContent = cache(
+  async (slug: string): Promise<BookWithContent | null> => {
+    if (isProd && cachedBooksBySlug.has(slug)) {
+      return cachedBooksBySlug.get(slug) ?? null;
     }
 
-    const fileContents = fs.readFileSync(fullPath, "utf8");
-    const { data, content } = matter(fileContents);
-    const stats = fs.statSync(fullPath);
+    try {
+      const fullPath = path.join(booksDirectory, `${slug}.md`);
 
-    const currentPage = data.currentPage || 0;
-    const totalPages = data.pageCount || data.pages || 0;
-    const progress = calculateProgress(currentPage, totalPages);
-    const notes = await parseBookNotes(content);
+      if (!fs.existsSync(fullPath)) {
+        return null;
+      }
 
-    return {
-      slug,
-      title: data.title || slug,
-      author: data.author || "Unknown Author",
-      isbn: data.isbn,
-      pages: totalPages,
-      currentPage,
-      status: data.status || "not-started",
-      startDate: data.startDate,
-      completedDate: data.completionDate || data.completedDate,
-      datePublished: data.publicationDate || data.datePublished,
-      rating: data.rating,
-      description: data.description || "",
-      disclaimer: data.disclaimer,
-      coverImage: data.coverImage,
-      tags: data.tags || [],
-      notes,
-      createdAt: data.startDate ? new Date(data.startDate) : stats.birthtime,
-      updatedAt: stats.mtime,
-      lastModified: contentDate(data.lastModified),
-      progress,
-    };
-  } catch (error) {
-    console.error("Error reading book:", error);
-    return null;
+      const entry = parseBookFile(slug, fullPath);
+      if (isProd) {
+        cachedBooksBySlug.set(slug, entry);
+      }
+      return entry;
+    } catch (error) {
+      console.error("Error reading book:", error);
+      return null;
+    }
   }
-}
+);
+
+export const getBookBySlug = cache(
+  async (slug: string): Promise<Book | null> => {
+    const entry = await getBookWithContent(slug);
+    return entry ? entry.book : null;
+  }
+);
 
 export async function renderMarkdownContent(content: string): Promise<string> {
   const result = await remark()

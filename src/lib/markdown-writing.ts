@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { cache } from "react";
 import matter from "gray-matter";
 import sharp from "sharp";
 import { remark } from "remark";
@@ -159,6 +160,9 @@ export type CombinedPost = {
 };
 
 const writingsDirectory = path.join(process.cwd(), "content/writing");
+const isProd = process.env.NODE_ENV === "production";
+let cachedAllWritings: MarkdownWriting[] | null = null;
+const cachedWritingsBySlug = new Map<string, MarkdownWriting>();
 
 // Calculate reading time based on word count
 function calculateReadingTime(content: string): {
@@ -316,9 +320,11 @@ type GetWritingsOptions = {
   includeUnlisted?: boolean;
 };
 
-export async function getWritings(
-  options: GetWritingsOptions = {}
-): Promise<MarkdownWriting[]> {
+const readAllWritings = cache(async (): Promise<MarkdownWriting[]> => {
+  if (isProd && cachedAllWritings) {
+    return cachedAllWritings;
+  }
+
   const articles = await getMarkdownFiles(
     path.join(writingsDirectory, "articles"),
     "article"
@@ -328,70 +334,106 @@ export async function getWritings(
     "story"
   );
 
-  const allWritings = [...articles, ...stories].filter(
-    (writing) =>
-      (options.includeUnpublished || writing.published) &&
-      (options.includeUnlisted || writing.listed)
-  );
-
   // Sort by date (newest first)
-  return allWritings.sort(
+  const allWritings = [...articles, ...stories].sort(
     (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
   );
+
+  if (isProd) {
+    cachedAllWritings = allWritings;
+    for (const writing of allWritings) {
+      cachedWritingsBySlug.set(writing.slug, writing);
+    }
+  }
+
+  return allWritings;
+});
+
+const getWritingsByFlags = cache(
+  async (
+    includeUnpublished: boolean,
+    includeUnlisted: boolean
+  ): Promise<MarkdownWriting[]> => {
+    const allWritings = await readAllWritings();
+    return allWritings.filter(
+      (writing) =>
+        (includeUnpublished || writing.published) &&
+        (includeUnlisted || writing.listed)
+    );
+  }
+);
+
+export async function getWritings(
+  options: GetWritingsOptions = {}
+): Promise<MarkdownWriting[]> {
+  return getWritingsByFlags(
+    Boolean(options.includeUnpublished),
+    Boolean(options.includeUnlisted)
+  );
 }
 
-export async function getWritingBySlug(
-  slug: string
-): Promise<MarkdownWriting | null> {
-  const articlesPath = path.join(writingsDirectory, "articles", `${slug}.md`);
-  const storiesPath = path.join(writingsDirectory, "stories", `${slug}.md`);
+export const getWritingBySlug = cache(
+  async (slug: string): Promise<MarkdownWriting | null> => {
+    if (isProd && cachedWritingsBySlug.has(slug)) {
+      return cachedWritingsBySlug.get(slug) ?? null;
+    }
 
-  let fullPath: string | null = null;
-  let type: WritingType | null = null;
+    const articlesPath = path.join(writingsDirectory, "articles", `${slug}.md`);
+    const storiesPath = path.join(writingsDirectory, "stories", `${slug}.md`);
 
-  if (fs.existsSync(articlesPath)) {
-    fullPath = articlesPath;
-    type = "article";
-  } else if (fs.existsSync(storiesPath)) {
-    fullPath = storiesPath;
-    type = "story";
+    let fullPath: string | null = null;
+    let type: WritingType | null = null;
+
+    if (fs.existsSync(articlesPath)) {
+      fullPath = articlesPath;
+      type = "article";
+    } else if (fs.existsSync(storiesPath)) {
+      fullPath = storiesPath;
+      type = "story";
+    }
+
+    if (!fullPath || !type) {
+      return null;
+    }
+
+    try {
+      const fileContents = fs.readFileSync(fullPath, "utf8");
+      const { data, content } = matter(fileContents);
+      const stats = fs.statSync(fullPath);
+
+      // Calculate reading time and word count
+      const { readingTime, wordCount } = calculateReadingTime(content);
+
+      const writing: MarkdownWriting = {
+        slug,
+        title: data.title || slug,
+        date: data.date || stats.birthtime.toISOString().split("T")[0],
+        excerpt: data.excerpt,
+        description: data.description,
+        published: data.published !== false,
+        listed: data.listed !== false,
+        tags: data.tags || [],
+        content,
+        source: "markdown",
+        createdAt: data.date ? new Date(data.date) : stats.birthtime,
+        updatedAt: stats.mtime,
+        lastModified: contentDate(data.lastModified),
+        readingTime,
+        wordCount,
+        type,
+      };
+
+      if (isProd) {
+        cachedWritingsBySlug.set(slug, writing);
+      }
+
+      return writing;
+    } catch (error) {
+      console.error(`Error reading markdown writing by slug ${slug}:`, error);
+      return null;
+    }
   }
-
-  if (!fullPath || !type) {
-    return null;
-  }
-
-  try {
-    const fileContents = fs.readFileSync(fullPath, "utf8");
-    const { data, content } = matter(fileContents);
-    const stats = fs.statSync(fullPath);
-
-    // Calculate reading time and word count
-    const { readingTime, wordCount } = calculateReadingTime(content);
-
-    return {
-      slug,
-      title: data.title || slug,
-      date: data.date || stats.birthtime.toISOString().split("T")[0],
-      excerpt: data.excerpt,
-      description: data.description,
-      published: data.published !== false,
-      listed: data.listed !== false,
-      tags: data.tags || [],
-      content,
-      source: "markdown",
-      createdAt: data.date ? new Date(data.date) : stats.birthtime,
-      updatedAt: stats.mtime,
-      lastModified: contentDate(data.lastModified),
-      readingTime,
-      wordCount,
-      type,
-    };
-  } catch (error) {
-    console.error(`Error reading markdown writing by slug ${slug}:`, error);
-    return null;
-  }
-}
+);
 
 export async function renderMarkdownContent(content: string): Promise<string> {
   try {

@@ -1,5 +1,8 @@
 import { getWritings } from "@/lib/markdown-writing";
-import { WritingsPageContent } from "@/components/writing-page-content";
+import {
+  WritingsPageContent,
+  type WritingListItem,
+} from "@/components/writing-page-content";
 import { Metadata } from "next";
 import { absoluteUrl, person, serializeJsonLd, site, socialImage } from "@/lib/seo";
 import { serializeSearchParams, type ArchiveSearchParams } from "@/lib/archive-params";
@@ -32,11 +35,26 @@ export default async function WritingsPage({ searchParams }: {
   const queryString = serializeSearchParams(await searchParams);
   const writings = await getWritings();
   const filters = new URLSearchParams(queryString);
+  const q = filters.get("q") ?? "";
   const visibleWritings = filterWritings(writings, {
-    q: filters.get("q") ?? "",
+    q,
     filter: filters.get("filter") || "all",
     year: filters.get("year") || "all",
   });
+
+  const includeSearchContent = writings.length >= 6 || Boolean(q);
+  const writingListItems: WritingListItem[] = writings.map((writing) => ({
+    slug: writing.slug,
+    title: writing.title,
+    date: writing.date,
+    type: writing.type,
+    tags: writing.tags,
+    excerpt: writing.excerpt,
+    description: writing.description,
+    wordCount: writing.wordCount,
+    readingTime: writing.readingTime,
+    content: includeSearchContent ? writing.content : "",
+  }));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -67,7 +85,10 @@ export default async function WritingsPage({ searchParams }: {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <WritingsPageContent initialWritings={writings} queryString={queryString} />
+      <WritingsPageContent
+        initialWritings={writingListItems}
+        queryString={queryString}
+      />
     </>
   );
 }
