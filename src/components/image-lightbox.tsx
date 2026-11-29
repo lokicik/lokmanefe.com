@@ -1,77 +1,118 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { RotateCw, X, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 interface ImageLightboxProps {
   isOpen: boolean;
   imageSrc: string;
   imageAlt: string;
-  triggerElement: HTMLImageElement | null;
   onClose: () => void;
 }
+
+const dialogClosedByProps = { closedby: "any" } as Record<string, string>;
 
 export function ImageLightbox({
   isOpen,
   imageSrc,
   imageAlt,
-  triggerElement,
   onClose,
 }: ImageLightboxProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
+  const descriptionId = useId();
   const [scale, setScale] = useState(1);
   const [rotation, setRotation] = useState(0);
 
-  const resolveTrigger = useCallback(() => {
-    if (triggerElement?.isConnected) return triggerElement;
-    return (
-      Array.from(document.querySelectorAll<HTMLImageElement>(".prose img")).find(
-        (image) => (image.currentSrc || image.src) === imageSrc
-      ) ?? null
-    );
-  }, [imageSrc, triggerElement]);
-
   useEffect(() => {
-    if (!isOpen) return;
-    setScale(1);
-    setRotation(0);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      setScale(1);
+      setRotation(0);
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
   }, [isOpen, imageSrc]);
 
   useEffect(() => {
-    if (isOpen || !triggerElement) return;
-    const timeout = window.setTimeout(() => resolveTrigger()?.focus(), 250);
-    return () => window.clearTimeout(timeout);
-  }, [isOpen, resolveTrigger, triggerElement]);
+    const dialog = dialogRef.current;
+    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
+
+    const controller = new AbortController();
+    let pointerDownOutside = false;
+
+    const isOutsideDialog = (event: PointerEvent) => {
+      const rect = dialog.getBoundingClientRect();
+      return (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      );
+    };
+
+    dialog.addEventListener(
+      "pointerdown",
+      (event) => {
+        pointerDownOutside = event.target === dialog && isOutsideDialog(event);
+      },
+      { signal: controller.signal }
+    );
+
+    dialog.addEventListener(
+      "pointerup",
+      (event) => {
+        if (
+          pointerDownOutside &&
+          event.target === dialog &&
+          isOutsideDialog(event)
+        ) {
+          dialog.close();
+        }
+        pointerDownOutside = false;
+      },
+      { signal: controller.signal }
+    );
+
+    return () => controller.abort();
+  }, []);
+
+  const handleCloseClick = () => {
+    const dialog = dialogRef.current;
+    if (dialog?.open) {
+      dialog.close();
+    } else {
+      onClose();
+    }
+  };
 
   return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+    <dialog
+      ref={dialogRef}
+      {...dialogClosedByProps}
+      aria-labelledby={headingId}
+      aria-describedby={descriptionId}
+      onClose={onClose}
+      className="m-auto h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-white/20 bg-black/95 p-0 text-white shadow-2xl backdrop:bg-black/50 sm:w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-2rem)]"
     >
-      <DialogContent
-        showCloseButton={false}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          resolveTrigger()?.focus();
-        }}
-        className="h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden border-white/20 bg-black/95 p-3 text-white shadow-2xl sm:max-w-[calc(100vw-2rem)] sm:p-4"
-      >
-        <DialogTitle className="sr-only">Image preview</DialogTitle>
-        <DialogDescription className="sr-only">
+      <div className="grid h-full w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-3 p-3 sm:p-4">
+        <h1 id={headingId} className="sr-only">
+          Image preview
+        </h1>
+        <p id={descriptionId} className="sr-only">
           Zoom, rotate, or close the selected article image.
-        </DialogDescription>
+        </p>
 
         <div className="flex flex-wrap items-center justify-end gap-1">
           <Button
+            type="button"
             variant="secondary"
             size="icon"
             aria-label="Zoom out"
@@ -81,6 +122,7 @@ export function ImageLightbox({
             <ZoomOut aria-hidden="true" className="h-4 w-4" />
           </Button>
           <Button
+            type="button"
             variant="secondary"
             size="icon"
             aria-label="Zoom in"
@@ -90,6 +132,7 @@ export function ImageLightbox({
             <ZoomIn aria-hidden="true" className="h-4 w-4" />
           </Button>
           <Button
+            type="button"
             variant="secondary"
             size="icon"
             aria-label="Rotate image clockwise"
@@ -98,6 +141,7 @@ export function ImageLightbox({
             <RotateCw aria-hidden="true" className="h-4 w-4" />
           </Button>
           <Button
+            type="button"
             variant="secondary"
             size="sm"
             onClick={() => {
@@ -108,20 +152,22 @@ export function ImageLightbox({
             Reset
           </Button>
           <Button
+            type="button"
             variant="secondary"
             size="icon"
             aria-label="Close image preview"
-            onClick={onClose}
+            onClick={handleCloseClick}
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className="flex min-h-0 items-center justify-center overflow-auto rounded-md bg-black/40 p-2">
+        <div className="flex min-h-0 items-center justify-center overflow-auto overscroll-contain rounded-md bg-black/40 p-2">
           {imageSrc && (
             <img
               src={imageSrc}
               alt={imageAlt}
+              decoding="async"
               className="max-h-full max-w-full object-contain transition-transform duration-200 ease-out"
               style={{ transform: `scale(${scale}) rotate(${rotation}deg)` }}
               draggable={false}
@@ -132,65 +178,7 @@ export function ImageLightbox({
         <p className="min-h-5 truncate text-center text-sm text-white/80">
           {imageAlt || "Article image"}
         </p>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </dialog>
   );
-}
-
-export function useBlogImageLightbox() {
-  const [lightbox, setLightbox] = useState<{
-    isOpen: boolean;
-    imageSrc: string;
-    imageAlt: string;
-    triggerElement: HTMLImageElement | null;
-  }>({
-    isOpen: false,
-    imageSrc: "",
-    imageAlt: "",
-    triggerElement: null,
-  });
-
-  useEffect(() => {
-    const openImage = (image: HTMLImageElement) => {
-      setLightbox({
-        isOpen: true,
-        imageSrc: image.currentSrc || image.src,
-        imageAlt: image.alt || "",
-        triggerElement: image,
-      });
-    };
-
-    const handleClick = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLImageElement) || !target.closest(".prose")) {
-        return;
-      }
-      event.preventDefault();
-      openImage(target);
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLImageElement) || !target.closest(".prose")) {
-        return;
-      }
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      openImage(target);
-    };
-
-    document.addEventListener("click", handleClick);
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("click", handleClick);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, []);
-
-  const closeLightbox = () => {
-    setLightbox((current) => ({ ...current, isOpen: false }));
-  };
-
-  return { ...lightbox, closeLightbox };
 }

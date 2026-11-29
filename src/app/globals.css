@@ -656,6 +656,7 @@ textarea {
 }
 
 .prose img[role="button"] {
+  cursor: pointer;
   transition: opacity 150ms ease-out, outline-color 150ms ease-out;
 }
 
@@ -666,6 +667,15 @@ textarea {
 .prose img[role="button"]:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 4px;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 @media (prefers-reduced-motion: reduce) {

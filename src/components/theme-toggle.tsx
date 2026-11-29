@@ -1,14 +1,10 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Moon, Sun, Palette, Monitor, Droplets } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 
 const themes = [
   { name: "Light", value: "light", icon: Sun },
@@ -19,10 +15,32 @@ const themes = [
   { name: "System", value: "system", icon: Monitor },
 ];
 
+const warmThemeTogglePanel = () => {
+  void import("./theme-toggle-panel");
+};
+
+const ThemeTogglePanel = dynamic(
+  () => import("./theme-toggle-panel").then((mod) => mod.ThemeTogglePanel),
+  {
+    ssr: false,
+    loading: () => (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="touch-target"
+        aria-label="Loading theme options"
+      >
+        <Sun aria-hidden="true" className="h-[1.2rem] w-[1.2rem]" />
+      </Button>
+    ),
+  }
+);
+
 export function ThemeToggle() {
-  const { setTheme, theme } = useTheme();
+  const { theme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
-  const [isOpen, setIsOpen] = React.useState(false);
+  const [panelLoaded, setPanelLoaded] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
@@ -31,14 +49,19 @@ export function ThemeToggle() {
   if (!mounted) {
     return (
       <Button
+        type="button"
         variant="ghost"
         size="icon"
         className="touch-target"
         aria-label="Loading theme options"
       >
-        <Sun className="h-[1.2rem] w-[1.2rem]" />
+        <Sun aria-hidden="true" className="h-[1.2rem] w-[1.2rem]" />
       </Button>
     );
+  }
+
+  if (panelLoaded) {
+    return <ThemeTogglePanel initialOpen />;
   }
 
   const selectedTheme =
@@ -46,40 +69,22 @@ export function ThemeToggle() {
   const CurrentThemeIcon = selectedTheme.icon;
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="touch-target transition-transform active:scale-[0.96]"
-          aria-label={`Color theme: ${selectedTheme.name}`}
-        >
-          <CurrentThemeIcon className="h-[1.2rem] w-[1.2rem]" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="z-[51] w-36 p-1" sideOffset={8}>
-        <div className="space-y-1">
-          {themes.map((themeOption) => {
-            const Icon = themeOption.icon;
-            return (
-              <Button
-                key={themeOption.value}
-                variant={theme === themeOption.value ? "secondary" : "ghost"}
-                size="sm"
-                onClick={() => {
-                  setTheme(themeOption.value);
-                  setIsOpen(false);
-                }}
-                aria-pressed={theme === themeOption.value}
-                className="min-h-11 w-full justify-start transition-transform active:scale-[0.96]"
-              >
-                <Icon className="mr-2 h-4 w-4" />
-                <span>{themeOption.name}</span>
-              </Button>
-            );
-          })}
-        </div>
-      </PopoverContent>
-    </Popover>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="touch-target transition-transform active:scale-[0.96]"
+      aria-label={`Color theme: ${selectedTheme.name}`}
+      aria-haspopup="dialog"
+      aria-expanded={false}
+      onPointerEnter={warmThemeTogglePanel}
+      onFocus={warmThemeTogglePanel}
+      onClick={() => setPanelLoaded(true)}
+    >
+      <CurrentThemeIcon
+        aria-hidden="true"
+        className="h-[1.2rem] w-[1.2rem]"
+      />
+    </Button>
   );
 }

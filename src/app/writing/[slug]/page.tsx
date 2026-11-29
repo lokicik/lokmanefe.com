@@ -7,7 +7,8 @@ import {
 import { formatDate } from "@/lib/utils";
 import { SocialShare } from "@/components/social-share";
 import { RelatedWritings } from "@/components/related-writing";
-import { WritingContent } from "@/components/writing-content";
+import { ArticleImageLightbox } from "@/components/article-image-lightbox";
+import { WritingComments } from "@/components/giscus-comments";
 import { Clock, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Metadata } from "next";
@@ -107,6 +108,7 @@ export default async function WritingPage({ params }: Props) {
 
   // Get the full URL for sharing
   const writingUrl = absoluteUrl(`/writing/${writing.slug}`);
+  const hasImages = renderedContent.includes("<img");
 
   return (
     <>
@@ -180,8 +182,16 @@ export default async function WritingPage({ params }: Props) {
 
         </header>
 
-        {/* Content with enhanced features */}
-        <WritingContent content={renderedContent} showComments={true} />
+        {/* Content */}
+        <div
+          className="prose prose-lg max-w-none"
+          dangerouslySetInnerHTML={{ __html: renderedContent }}
+        />
+
+        {hasImages && <ArticleImageLightbox />}
+
+        {/* Comments */}
+        <WritingComments />
 
         {/* Footer actions */}
         <footer className="mt-12 pt-8 border-t">
