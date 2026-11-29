@@ -38,7 +38,9 @@ export function BookPageContent({ book, content }: Props) {
                   className="object-contain w-full h-full outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                   width={192}
                   height={288}
+                  sizes="192px"
                   priority
+                  fetchPriority="high"
                   onError={() => setFailedCoverUrl(book.coverImage ?? null)}
                 />
               </div>

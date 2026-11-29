@@ -11,8 +11,6 @@ const themeColors: Record<string, string> = {
   "soft-dark": "#222529",
 };
 
-const darkThemes = new Set(["dark", "blue", "soft-dark"]);
-
 export function DocumentThemeSync() {
   const { theme, resolvedTheme } = useTheme();
 
@@ -20,16 +18,13 @@ export function DocumentThemeSync() {
     const activeTheme = theme === "system" ? resolvedTheme : theme;
     if (!activeTheme) return;
 
-    const colorScheme = darkThemes.has(activeTheme) ? "dark" : "light";
-    document.documentElement.style.colorScheme = colorScheme;
-
+    const nextColor = themeColors[activeTheme] ?? themeColors.light;
     const themeColor = document.querySelector<HTMLMetaElement>(
       'meta[name="theme-color"]'
     );
-    themeColor?.setAttribute(
-      "content",
-      themeColors[activeTheme] ?? themeColors[colorScheme]
-    );
+    if (themeColor && themeColor.getAttribute("content") !== nextColor) {
+      themeColor.setAttribute("content", nextColor);
+    }
   }, [resolvedTheme, theme]);
 
   return null;

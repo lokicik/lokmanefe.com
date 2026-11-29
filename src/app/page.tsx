@@ -201,6 +201,7 @@ export default function Home() {
             height={112}
             sizes="112px"
             priority
+            fetchPriority="high"
             unoptimized
             className="mx-auto mb-5 h-28 w-28 rounded-full border border-border object-cover"
           />

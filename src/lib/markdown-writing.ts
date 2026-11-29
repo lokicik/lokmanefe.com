@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
+import sharp from "sharp";
 import { remark } from "remark";
 import remarkGfm from "remark-gfm";
 import rehypePrettyCode from "rehype-pretty-code";
@@ -17,8 +18,64 @@ type HastNode = {
   children?: HastNode[];
 };
 
+type ImageDimensions = { width: number; height: number };
+
+const localImageDimensionsCache = new Map<string, ImageDimensions>();
+
+async function getLocalImageDimensions(
+  src: string
+): Promise<ImageDimensions | null> {
+  const cleanSrc = src.split(/[?#]/)[0];
+  if (!cleanSrc.startsWith("/") || cleanSrc.startsWith("//")) {
+    return null;
+  }
+
+  let decodedSrc = cleanSrc;
+  try {
+    decodedSrc = decodeURIComponent(cleanSrc);
+  } catch {
+    // Keep original path when URI decoding fails.
+  }
+
+  const publicRoot = path.join(process.cwd(), "public");
+  const filePath = path.resolve(publicRoot, decodedSrc.replace(/^\/+/, ""));
+  if (!filePath.startsWith(`${publicRoot}${path.sep}`)) {
+    return null;
+  }
+
+  const cached = localImageDimensionsCache.get(filePath);
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    if (!fs.existsSync(filePath)) {
+      return null;
+    }
+
+    const metadata = await sharp(filePath).metadata();
+    if (metadata.width && metadata.height) {
+      const isRotated =
+        typeof metadata.orientation === "number" &&
+        metadata.orientation >= 5 &&
+        metadata.orientation <= 8;
+      const dimensions: ImageDimensions = isRotated
+        ? { width: metadata.height, height: metadata.width }
+        : { width: metadata.width, height: metadata.height };
+      localImageDimensionsCache.set(filePath, dimensions);
+      return dimensions;
+    }
+  } catch (error) {
+    console.warn(`Could not read dimensions for image ${src}:`, error);
+  }
+
+  return null;
+}
+
 function rehypeAccessibleImages() {
-  return (tree: unknown) => {
+  return async (tree: unknown) => {
+    const localImageNodes: Array<{ properties: HastProps; src: string }> = [];
+
     const visit = (node: HastNode) => {
       if (node.tagName === "img") {
         const properties = node.properties ?? {};
@@ -27,13 +84,40 @@ function rehypeAccessibleImages() {
         properties.role = "button";
         properties.tabIndex = 0;
         properties.ariaLabel = `Open image preview${alt ? `: ${alt}` : ""}`;
+        if (properties.loading == null) {
+          properties.loading = "lazy";
+        }
+        if (properties.decoding == null) {
+          properties.decoding = "async";
+        }
         node.properties = properties;
+
+        if (
+          typeof properties.src === "string" &&
+          properties.src.startsWith("/") &&
+          !properties.src.startsWith("//")
+        ) {
+          localImageNodes.push({ properties, src: properties.src });
+        }
       }
 
       node.children?.forEach(visit);
     };
 
     visit(tree as HastNode);
+
+    await Promise.all(
+      localImageNodes.map(async ({ properties, src }) => {
+        const dimensions = await getLocalImageDimensions(src);
+        if (!dimensions) return;
+        if (properties.width == null) {
+          properties.width = dimensions.width;
+        }
+        if (properties.height == null) {
+          properties.height = dimensions.height;
+        }
+      })
+    );
   };
 }
 

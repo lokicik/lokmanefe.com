@@ -30,10 +30,10 @@ const spaceGrotesk = Space_Grotesk({
 });
 const merriweather = Merriweather({
   subsets: ["latin"],
-  weight: ["300", "400", "700"],
+  weight: ["400", "700"],
   variable: "--font-merriweather",
   display: 'swap',
-  preload: true,
+  preload: false, // Less critical font
 });
 const sourceCode = Source_Code_Pro({
   subsets: ["latin"],
@@ -106,8 +106,8 @@ export default function RootLayout({
       className={`${inter.variable} ${spaceGrotesk.variable} ${merriweather.variable} ${sourceCode.variable} ${playfair.variable}`}
     >
       <head>
-        <AppearanceScript />
         <meta name="theme-color" content="#0a0a0a" />
+        <AppearanceScript />
         <link
           rel="alternate"
           type="application/rss+xml"
@@ -136,7 +136,7 @@ export default function RootLayout({
               </main>
             </div>
 
-            <footer className="site-footer relative z-0 border-t bg-background/80 backdrop-blur-sm">
+            <footer className="site-footer relative z-0 border-t bg-background">
               <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-1 px-4 py-5 text-sm text-muted-foreground sm:flex-row">
                 <span className="px-2">© {new Date().getFullYear()} Lokman Efe</span>
                 <span aria-hidden="true" className="hidden sm:inline">·</span>
