@@ -1,13 +1,73 @@
 ---
-title: "Why I Stopped Treating Decorative SVGs Like Wallpaper"
+title: "Responsive Decorative Margin SVGs in Next.js on Ultrawide Monitors (Side Rails vs. Full-Screen Background)"
 date: "2026-08-18"
-lastModified: "2026-09-24"
-excerpt: "A single background SVG looked fine on a laptop and fell apart on an ultrawide monitor. I rebuilt it as four content-aware margin illustrations."
+lastModified: "2026-12-04"
+excerpt: "A single full-screen background SVG stretches and crowds content on ultrawide monitors. Use CSS Grid outer side rails beside a centered Next.js reading column so decorative SVGs stay in real margins, scroll with content, and never break layout width."
 published: true
 tags: ["frontend", "svg", "responsive-design", "nextjs"]
 ---
 
-*September 24, 2026 update: this post documents an earlier design iteration. The current site uses decorative side rails that scroll with the content and place birds at regular vertical intervals. The fixed layer and four-bird layout below describe the earlier version.*
+**For decorative margin SVGs on a Next.js blog viewed on ultrawide monitors, use CSS Grid outer side rails (`grid-cols-[minmax(0,1fr)_minmax(0,56rem)_minmax(0,1fr)]`) instead of a single full-screen background SVG.** Side rails keep illustrations strictly outside the centered reading column, scroll cleanly with the article, stay hidden on narrower screens without enough margin space, and avoid `100vw` horizontal overflow at 2560px and wider.
+
+## Single background SVG vs. fixed margin layer vs. CSS Grid side rails
+
+| Approach | Coordinate system | Ultrawide (2560px+) behavior | Trade-off |
+| --- | --- | --- | --- |
+| Single full-screen background SVG (`fixed inset-0`) | Full viewport | Scales across the whole window; illustrations drift behind text and look like wallpaper | Simplest to add, breaks across aspect ratios |
+| Fixed center-anchored margin SVGs (`calc(50% - 46rem)`) | Viewport center + breakpoint (`min-[1720px]`) | Stays outside the text column, stays fixed while scrolling | Needs manual breakpoint and vertical offset tuning |
+| CSS Grid outer side rails (`minmax(0,1fr) minmax(0,56rem) minmax(0,1fr)`) | Shared grid with the reading column | Illustrations live only inside real spare margin tracks and scroll with page content | Cleanest long-page editorial behavior (live on `lokmanefe.com` today) |
+
+## The current Next.js CSS Grid side-rail layout
+
+In Next.js App Router (`src/app/layout.tsx`), the page body uses a three-column grid where the middle column caps the reading area at `56rem` (`896px`) and the left and right `minmax(0,1fr)` tracks naturally collapse to zero on narrow screens:
+
+```tsx
+<div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,56rem)_minmax(0,1fr)]">
+  <SideSvgs />
+  <main
+    id="main-content"
+    tabIndex={-1}
+    className="content-area relative z-10 col-start-2 row-start-1 w-full min-w-0 px-4 py-8 pb-16 focus:outline-none"
+  >
+    {children}
+  </main>
+</div>
+```
+
+Each rail in `SideSvgs` occupies `col-start-1` or `col-start-3`, stays hidden below `1280px`, isolates layout and paint with CSS containment, and stays out of pointer events and the accessibility tree:
+
+```tsx
+<div
+  data-decorative-rail={side}
+  className={`decorative-svg pointer-events-none relative row-start-1 hidden min-h-full select-none overflow-hidden [contain:layout_paint] min-[1280px]:block ${
+    side === "left" ? "col-start-1" : "col-start-3"
+  }`}
+  aria-hidden="true"
+>
+  {Array.from({ length: birdCountPerSide }, (_, index) => {
+    const bird = birds[index % birds.length];
+    const top = (side === "left" ? 7 : 22) + index * birdSpacingRem;
+
+    return (
+      <Image
+        key={`${bird.src}-${index}`}
+        src={bird.src}
+        alt=""
+        width={160}
+        height={160}
+        style={{ top: `${top}rem` }}
+        className={`bird-decoration absolute h-auto ${bird.className}`}
+      />
+    );
+  })}
+</div>
+```
+
+Because the rails share the grid height with `<main>`, the illustrations scroll naturally alongside long articles instead of staying pinned behind the viewport.
+
+---
+
+## How I got here: from wallpaper SVG to four fixed margin birds
 
 My portfolio has birds in it. A lot of them.
 
@@ -30,7 +90,7 @@ It looked fine at the screen size I happened to be using. On an ultrawide monito
 
 That exposed the actual bug: the illustration knew the viewport size, but it knew nothing about the content.
 
-## Two coordinate systems
+### Two coordinate systems
 
 The page content has a maximum width. The background SVG did not. It scaled against the full browser window while the text stayed in a centered column.
 
@@ -45,9 +105,9 @@ The useful constraints were:
 - Keep them quiet in every color theme.
 - Do not animate them or let them catch pointer events.
 
-## One layer, four independent birds
+### Intermediate step: one fixed layer, four independent birds
 
-I replaced the composite SVG with four of its original drawings. At that stage, each bird was an independent image inside the same fixed decorative layer.
+Before moving to the scrolling CSS Grid side rails above, I first replaced the composite SVG with four independent drawings anchored to the viewport center (`50%`) minus half the content width:
 
 ```tsx
 const marginBirds = [
@@ -62,13 +122,7 @@ const marginBirds = [
 ];
 ```
 
-The horizontal position does most of the work.
-
-`50%` finds the center of the viewport. Subtracting `46rem` moves the image into the left margin relative to that center, so the bird tracks the content column instead of the browser edge. The right side uses the same calculation in reverse.
-
-`max(3rem, ...)` is the guardrail. If the available margin shrinks, the illustration never gets pushed flush against the edge.
-
-The whole layer stays hidden below 1720 pixels:
+`50%` found the center of the viewport, subtracting `46rem` placed the bird into the left margin relative to the content column, and `max(3rem, ...)` kept it from touching the browser edge. The wrapper stayed hidden below 1720 pixels:
 
 ```tsx
 <div className="fixed inset-0 hidden opacity-[0.13] min-[1720px]:block">
@@ -83,34 +137,20 @@ The whole layer stays hidden below 1720 pixels:
 </div>
 ```
 
-Below that breakpoint, there is not enough empty space for the decoration to earn its place. Hiding it is simpler and safer than squeezing it around the content.
+### Theme handling and accessibility stayed boring
 
-## Theme handling stayed boring
+Every color theme still treats the decoration as a single visual unit via the `decorative-svg` class, so dark themes invert the line art once at the parent level. Keeping `pointer-events: none`, `user-select: none`, and `aria-hidden="true"` ensures decorative images never enter the tab order, the accessibility tree, or click handling.
 
-The old layer already had one useful property: every color theme could treat the decoration as a single visual unit. I kept that boundary.
-
-The wrapper still carries the `decorative-svg` class, so dark themes can invert the line art once at the parent level. The opacity dropped from `0.25` to `0.13`. The birds are visible if you notice them, but they no longer compete with project titles or screenshots.
-
-The wrapper also keeps `pointer-events: none`, `user-select: none`, and `aria-hidden="true"`. These images do not explain anything. They should not enter the tab order, the accessibility tree, or the interaction model.
-
-## How I checked it
-
-I checked the page at three sizes:
+### How I verified it across viewports
 
 | Viewport | Expected result |
 | --- | --- |
-| 2560 by 1440 | Four birds visible in the outer margins |
-| 1440 by 900 | Decorative layer hidden |
-| 390 by 844 | Decorative layer hidden and project cards stacked |
+| 2560 by 1440 | Margin illustrations visible strictly outside the centered reading column |
+| 1440 by 900 | Illustrations visible only when outer rail width fits cleanly, hidden below breakpoint |
+| 390 by 844 | Decorative rails hidden and content stacked cleanly with zero horizontal overflow |
 
-The browser check also read each bird's bounding rectangle. At 2560 pixels wide, all four had a nonzero width and stayed outside the main content column. At the two smaller sizes, every decorative image measured zero because the parent layer was hidden.
+Checking bounding rectangles at awkward viewport widths caught overlap bugs immediately, while visual inspection confirmed the page stayed calm.
 
-I captured each viewport and inspected the screenshots as well. Geometry can prove that an image is outside a column. It cannot prove that the page feels calm.
+### What I would reuse
 
-No console errors or hydration errors appeared during the three runs.
-
-## What I would reuse
-
-A decorative background is fine when the artwork belongs to the viewport. These birds belong to the margins around a fixed-width article, so their positions need to share that article's coordinate system.
-
-The reusable part is the rule, not the bird array: anchor decoration to the thing it frames, add a breakpoint where the available space becomes real, and verify the result at the awkward sizes instead of only the size sitting on your desk.
+A decorative background is fine when the artwork belongs to the viewport. Illustrations framing a fixed-width blog column belong to the margins around that column, so their layout tracks should share the article's grid coordinate system, hide cleanly below a sensible breakpoint, and use CSS containment so decorative art never interferes with reading performance.

@@ -1,38 +1,48 @@
 ---
-title: "How I Finally Got Firebase to Verify My Squarespace Domain"
+title: "Fix Firebase Email Domain Verification Failing on Squarespace DNS (Duplicate Host & Trailing Dot)"
 date: "2025-10-05"
-excerpt: "Squarespace loves to help by appending your domain twice, and Firebase hates that. Here's how I finally got my email domain verified after 48 hours of head-scratching."
+lastModified: "2026-12-04"
+excerpt: "Firebase email domain verification fails on Squarespace DNS because Squarespace automatically appends your root domain to Host fields and mishandles trailing dots on CNAME targets. Use @ for root TXT records, enter only firebase1._domainkey and firebase2._domainkey, and remove the final dot."
 published: true
 tags: ["firebase", "squarespace", "dns", "email", "debugging"]
 ---
 
-I tried connecting my Squarespace domain to Firebase so my emails would look a little less suspicious.  
-Two days later Firebase still said **“Verification failed.”**
+**Firebase custom email domain verification fails on Squarespace DNS for two reasons: Squarespace automatically appends your root domain to every Host field (turning `firebase1._domainkey.mydomain.com` into `firebase1._domainkey.mydomain.com.mydomain.com`), and it does not want the trailing dot Firebase shows on DKIM CNAME targets.** Enter `@` for root TXT records, enter only `firebase1._domainkey` and `firebase2._domainkey` without your domain name, and remove the final `.` from each CNAME target. Firebase verified my domain in seconds after sitting stuck for 48 hours.
 
-No errors. No guidance.
+## Quick fix: Firebase records vs. what to enter in Squarespace
+
+| Firebase asks for (Host) | Enter in Squarespace (Host) | Type | Value (remove trailing dot) |
+| --- | --- | --- | --- |
+| `mydomain.com` | `@` | TXT | `v=spf1 include:_spf.firebasemail.com ~all` |
+| `mydomain.com` | `@` | TXT | `firebase=my-backend` |
+| `firebase1._domainkey.mydomain.com` | `firebase1._domainkey` | CNAME | `mail-mydomain-com.dkim1._domainkey.firebasemail.com` |
+| `firebase2._domainkey.mydomain.com` | `firebase2._domainkey` | CNAME | `mail-mydomain-com.dkim2._domainkey.firebasemail.com` |
 
 ---
 
-## The Setup
+## The setup that got stuck for 48 hours
 
-Firebase asks for a few DNS records to prove you own your domain.  
-Simple enough.
+I tried connecting my Squarespace domain to Firebase so my emails would look a little less suspicious.
+Two days later Firebase still said **"Verification failed."**
+
+No errors. No guidance.
+
+Firebase originally gave me these four DNS records:
 
 | Domain | Type | Value |
-|---------|------|--------|
+| --- | --- | --- |
 | `mydomain.com` | TXT | `v=spf1 include:_spf.firebasemail.com ~all` |
 | `mydomain.com` | TXT | `firebase=my-backend` |
 | `firebase1._domainkey.mydomain.com` | CNAME | `mail-mydomain-com.dkim1._domainkey.firebasemail.com.` |
 | `firebase2._domainkey.mydomain.com` | CNAME | `mail-mydomain-com.dkim2._domainkey.firebasemail.com.` |
 
-I added them exactly as shown in Squarespace and waited for 2 days.  
-Nothing happened.  
+I added them verbatim in Squarespace and waited two days. Nothing happened.
 
 ---
 
-## Where It Goes Wrong
+## Where it goes wrong
 
-Squarespace tries to be helpful. It automatically appends your root domain to every record.  
+Squarespace tries to be helpful and automatically appends your root domain to every Host entry.
 
 So when you type:
 
@@ -40,105 +50,43 @@ So when you type:
 firebase1._domainkey.mydomain.com
 ```
 
-Squarespace secretly changes it to:
+Squarespace saves it as:
 
 ```bash
 firebase1._domainkey.mydomain.com.mydomain.com
 ```
 
-It looks fine in the panel but it breaks Firebase’s verification completely.
+It looks fine inside the panel, but Firebase checks DNS for exact record matches: it looks for `firebase1._domainkey.mydomain.com`, finds nothing there, and refuses to verify.
 
----
+### Remove the trailing dot on CNAME values
 
-## The Fix
-
-Remove the redundant part. Only keep the subdomain.
-
-| Host | Type | Value |
-|------|------|--------|
-| `firebase1._domainkey` | CNAME | `mail-mydomain-com.dkim1._domainkey.firebasemail.com` |
-| `firebase2._domainkey` | CNAME | `mail-mydomain-com.dkim2._domainkey.firebasemail.com` |
-| `@` | TXT | `v=spf1 include:_spf.firebasemail.com ~all` |
-| `@` | TXT | `firebase=my-backend` |
-
-I saved the records, hit verify again, and it worked in seconds.  
-After waiting two days that felt almost offensive.
-
-### A note about the dots at the end
-
-Firebase’s setup page shows CNAME records that end with a dot, like this:
+Firebase's setup page shows CNAME targets that end with a dot, like this:
 
 ```bash
 mail-mydomain-com.dkim1._domainkey.firebasemail.com.
 ```
 
-That trailing dot means “this is a fully qualified domain name.”  
-Some DNS providers need it. Squarespace doesn’t.
-
-If you leave the dot in, Squarespace might reject the record or silently strip it, which can cause Firebase to fail verification again.  
-Just remove the final dot when you enter the record. The result should look like:
+That trailing dot means "this is a fully qualified domain name." Some DNS providers expect it, but Squarespace does not. If you leave the dot in, Squarespace may reject the record or mishandle it, causing Firebase verification to fail again. Remove the final dot when entering the record in Squarespace:
 
 ```bash
 mail-mydomain-com.dkim1._domainkey.firebasemail.com
 ```
 
-No dot, no problem (at least for squarespace)
+Once I stripped the redundant root domain from the Host fields and removed the trailing dot from the CNAME targets, I saved the records, hit Verify again, and it succeeded in seconds.
 
 ---
 
-## Why It Happens
+## Sanity check with `dig`
 
-Firebase checks your DNS for exact record matches.  
-Squarespace assumes you want it to finish your sentences.  
-
-So Firebase looks for  
-```bash
-firebase1._domainkey.mydomain.com 
-```
-but finds  
-```bash
-firebase1._domainkey.mydomain.com.mydomain.com  
-```
-and refuses to verify.
-
----
-
-## Sanity Check
-
-If you want to confirm your records are live, run:
+To confirm your records are live before clicking Verify in Firebase, run:
 
 ```bash
 dig CNAME firebase1._domainkey.mydomain.com
 dig TXT mydomain.com
 ```
 
-If you see Firebase’s values, you’re good.  
-If not, wait a bit or try again later.
+If you see Firebase's exact values (and no doubled domain name), you are good. If not, wait a few minutes for DNS propagation and recheck.
 
----
+### Fallback: use a subdomain
 
-## TL;DR
-
-Squarespace adds your domain twice.  
-Firebase doesn’t like that.  
-Remove the duplicate part, verify instantly, move on with your life.
-
----
-
-### Side Quest
-
-If nothing works, use a subdomain like 
-```bash
-mail.mydomain.com
-```
-instead.  
-Firebase is fine with that as long as it resolves.
-
----
-
-## Closing Thought
-
-Squarespace isn’t the villain. It just tries too hard to help.  
-Once you know this trick, domain verification goes from two days of guessing to one minute of relief.  
-
-If you found this post while pacing around your Firebase console, I’ve been there. You’re not alone.
+If your root domain already has conflicting DNS records, use a subdomain like `mail.mydomain.com` instead. Firebase accepts a subdomain as long as its TXT and CNAME records resolve cleanly.

@@ -1,8 +1,8 @@
 ---
 title: "Windows 11 Efficiency Mode: Turn It Off with Process Lasso"
 date: "2026-09-23"
-lastModified: "2026-10-01"
-excerpt: "Turn off Windows 11 Efficiency Mode with Process Lasso. WhatsApp Desktop slow or lagging? Try connection checks, app updates and Repair."
+lastModified: "2026-12-04"
+excerpt: "How to stop Windows 11 Efficiency Mode from throttling desktop apps with Process Lasso Always Off rules (tested on ChatGPT.exe and Claude.exe), compared with Task Manager and Registry PowerThrottling, plus WhatsApp Desktop lag checks."
 published: true
 tags: ["windows-11", "efficiency-mode", "process-lasso", "chatgpt", "claude", "whatsapp"]
 ---
@@ -13,7 +13,7 @@ Windows 11 Efficiency Mode kept coming back for my chat apps. I could turn it of
 
 I also saw the leaf beside WhatsApp processes, but identifying a rule specific to WhatsApp was less straightforward. I haven't measured a speed improvement or completed a separate Windows reboot test, and I didn't test Codex separately.
 
-WhatsApp Desktop slow on Windows 11, or lagging when you switch chats? <a href="#whatsapp-desktop-slow-windows-11" class="underline underline-offset-4">Jump to the WhatsApp troubleshooting steps</a> for connection checks, app updates, Repair, and how to check whether Efficiency Mode makes a difference.
+WhatsApp Desktop slow on Windows 11, or lagging when you switch chats? <a href="#whatsapp-desktop-slow-windows-11" class="underline underline-offset-4">Jump to the WhatsApp troubleshooting steps</a> right below the comparison table.
 
 ## Quick answer: keep Efficiency Mode off with Process Lasso
 
@@ -22,6 +22,50 @@ WhatsApp Desktop slow on Windows 11, or lagging when you switch chats? <a href="
 3. Close and reopen the app while Process Lasso's background engine is running. Check the small `e` in its **Rules** column, then check the process in Windows Task Manager to see whether the green leaf returns.
 
 You can review saved rules under **Options → CPU → Efficiency Modes**. The lowercase `e` means Always Off; uppercase `E` means Always On. The Rules column shows the saved instruction, so checking the actual process in Task Manager matters too. [Bitsum documents these controls and indicators](https://bitsum.com/apps/process-lasso/docs/rules/efficiency-mode/).
+
+### Best way to stop Windows 11 Efficiency Mode throttling desktop apps
+
+Windows 11 has no built-in global switch to permanently disable Task Manager Efficiency Mode for specific apps. The practical approach depends on whether you want a one-time test or persistent per-app control:
+
+- **One-time check:** Expand the app in Task Manager (`Ctrl + Shift + Esc`), right-click the child process with the green leaf, and uncheck **Efficiency mode**. This resets when the app restarts or spawns new child processes.
+- **System-level bias:** Set **Settings → System → Power & battery → Power mode** to **Best performance**. This reduces power-saving throttling globally, though apps that self-request EcoQoS can still get the leaf.
+- **Persistent per-app fix (what worked for me):** Use Process Lasso's free edition and set **Efficiency Mode → Always → Off** on the exact executable (such as `ChatGPT.exe` or `Claude.exe`) while the Process Lasso Governor service runs in the background.
+
+### Process Lasso vs. Task Manager vs. Windows Registry PowerThrottling
+
+| Method | Scope | Persists when app reopens? | What I observed |
+| --- | --- | --- | --- |
+| Task Manager toggle (`Efficiency mode` unchecked) | Single running process | No | Green leaf returned after closing and reopening `ChatGPT.exe` and `Claude.exe`. |
+| Windows Registry (`PowerThrottlingOff=1`, `DisableUserPresenceQos=1`) | System-wide power throttling | Global setting (reboot-dependent) | Leaves still came back when reopening the apps in my non-reboot test; too broad when you only want specific apps excluded. |
+| Process Lasso (`Efficiency Mode → Always → Off`) | Per-executable rule (free edition) | Yes, while Governor service runs | `ChatGPT.exe` and `Claude.exe` reopened without Efficiency Mode; shown as lowercase `e` in the Rules column. |
+
+<h2 id="whatsapp-desktop-slow-windows-11">Why is WhatsApp Desktop so slow on Windows 11?</h2>
+
+If WhatsApp is lagging on your PC and shows the green leaf icon in Task Manager, first pin down **what is actually slow**: sending messages and downloading media, or opening the app, scrolling, and switching chats. I saw the Efficiency Mode leaf beside WhatsApp processes, but I did not measure whether it caused the lag. These checks help narrow down where the delay is happening.
+
+### How to fix WhatsApp Desktop lag on Windows 11
+
+Work through these checks in order, repeating the action that felt slow after each change:
+
+1. **For slow messages or downloads, check the connection.** Try the same action in [WhatsApp Web](https://web.whatsapp.com/). If messages and media are delayed there too, check the connection status and try another network. [WhatsApp's connection guide](https://faq.whatsapp.com/852892549070029/?cms_platform=web&helpref=hc_fnav) covers slow sending and downloading. If the browser version responds normally, continue with the Windows app checks. This comparison is a clue, not a conclusive diagnosis.
+2. **Update WhatsApp, then reopen it.** If you installed it from the Microsoft Store, open the Store and select **Check for Updates**. [Microsoft explains how to update Store apps](https://support.microsoft.com/en-us/accounts-billing/get-updates-for-apps-and-games-in-microsoft-store). After any update, reopen WhatsApp and try the same chat or action again.
+3. **Check resource use while the app is lagging.** Open Task Manager with `Ctrl + Shift + Esc`, expand WhatsApp under **Processes**, and watch CPU and memory use while you reproduce the slowdown. Note which process, if any, has the green leaf. If other apps stutter at the same time, the slowdown may not be specific to WhatsApp.
+4. **Test Efficiency Mode on the identified process.** If a WhatsApp child process has the leaf, follow the <a href="#turn-off-efficiency-mode-task-manager" class="underline underline-offset-4">Task Manager steps below</a> to turn it off for that running process. Compare the same action with the leaf present and absent. I have not measured this comparison for WhatsApp. Before saving a Process Lasso rule, read the WebView2 scope issue below; a rule for every `msedgewebview2.exe` can affect other apps.
+5. **Try Repair if it is available.** In Windows 11, go to **Settings → Apps → Installed apps → WhatsApp → Advanced options → Repair**. [Microsoft documents the Repair option](https://support.microsoft.com/en-us/windows/apps/repair-apps-and-programs-in-windows). **Reset** is a separate action that can affect app data and your sign-in, so check its consequences before using it.
+
+### WhatsApp still slow with Efficiency Mode off?
+
+If turning it off makes no noticeable difference, that test hasn't established Efficiency Mode as the cause. Keep a note of the WhatsApp version, the action that lags, and whether the delay also happens in the browser. Slow message delivery and a freezing chat window can need different follow-up checks.
+
+If [WhatsApp Web](https://web.whatsapp.com/) works better on your PC, it can be a temporary alternative while you investigate the desktop app. I wouldn't assume it will be faster on every machine.
+
+### WhatsApp Efficiency Mode on Windows 11: why my rule was too broad
+
+`msedgewebview2.exe` belongs to Microsoft's WebView2 runtime. Teams, Outlook, Widgets, and other apps can use it too. In Task Manager's Details tab, their WebView2 processes appear under the same executable name. A rule matching that name could therefore change the behavior of apps I never meant to touch. [Microsoft explains the shared process name here](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/end-user-faq).
+
+Process Lasso can match a process by more than its name, including its path or command line. A WhatsApp-specific rule would need me to identify the right processes first, then test a narrower match. [Bitsum documents those matching options](https://bitsum.com/apps/process-lasso/docs/reference/process-matching/). I haven't verified that rule, and I don't have a record of removing the broad WebView2 rule afterward. I wouldn't copy that setting as a WhatsApp fix.
+
+If WhatsApp is the app showing the leaf on your PC, a safer next test is to expand WhatsApp in Task Manager's **Processes** tab, identify which child process has Efficiency Mode, then inspect that process's details in Process Lasso. Look for a path or command-line match that is specific to WhatsApp before making an Always Off rule. If you cannot distinguish it from other apps' WebView2 processes, don't apply a rule to every `msedgewebview2.exe`. I have not tested a WhatsApp-specific match, so this is a way to investigate the problem, not a verified fix.
 
 ## What is Efficiency Mode in Windows 11?
 
@@ -108,34 +152,6 @@ WhatsApp wasn't where I expected it in the process list. I put an Always OFF rul
 To check startup behavior, I'd look for a running, automatic Governor service in `services.msc`, restart Windows, then open the apps without launching the Process Lasso window. That is a follow-up test I still need to do.
 
 Bitsum [lists Efficiency Mode among the features in its free edition](https://bitsum.com/howfree/). I didn't need to buy Pro for this setup.
-
-<h2 id="whatsapp-desktop-slow-windows-11">Why is WhatsApp Desktop so slow on Windows 11?</h2>
-
-If WhatsApp is lagging on your PC, first pin down **what is actually slow**: sending messages and downloading media, or opening the app, scrolling, and switching chats. I saw the Efficiency Mode leaf beside WhatsApp processes, but I did not measure whether it caused the lag. These checks help narrow down where the delay is happening.
-
-### How to fix WhatsApp Desktop lag on Windows 11
-
-Work through these checks in order, repeating the action that felt slow after each change:
-
-1. **For slow messages or downloads, check the connection.** Try the same action in [WhatsApp Web](https://web.whatsapp.com/). If messages and media are delayed there too, check the connection status and try another network. [WhatsApp's connection guide](https://faq.whatsapp.com/852892549070029/?cms_platform=web&helpref=hc_fnav) covers slow sending and downloading. If the browser version responds normally, continue with the Windows app checks. This comparison is a clue, not a conclusive diagnosis.
-2. **Update WhatsApp, then reopen it.** If you installed it from the Microsoft Store, open the Store and select **Check for Updates**. [Microsoft explains how to update Store apps](https://support.microsoft.com/en-us/accounts-billing/get-updates-for-apps-and-games-in-microsoft-store). After any update, reopen WhatsApp and try the same chat or action again.
-3. **Check resource use while the app is lagging.** Open Task Manager with `Ctrl + Shift + Esc`, expand WhatsApp under **Processes**, and watch CPU and memory use while you reproduce the slowdown. Note which process, if any, has the green leaf. If other apps stutter at the same time, the slowdown may not be specific to WhatsApp.
-4. **Test Efficiency Mode on the identified process.** If a WhatsApp child process has the leaf, follow the <a href="#turn-off-efficiency-mode-task-manager" class="underline underline-offset-4">Task Manager steps above</a> to turn it off for that running process. Compare the same action with the leaf present and absent. I have not measured this comparison for WhatsApp. Before saving a Process Lasso rule, read the WebView2 scope issue below; a rule for every `msedgewebview2.exe` can affect other apps.
-5. **Try Repair if it is available.** In Windows 11, go to **Settings → Apps → Installed apps → WhatsApp → Advanced options → Repair**. [Microsoft documents the Repair option](https://support.microsoft.com/en-us/windows/apps/repair-apps-and-programs-in-windows). **Reset** is a separate action that can affect app data and your sign-in, so check its consequences before using it.
-
-### WhatsApp still slow with Efficiency Mode off?
-
-If turning it off makes no noticeable difference, that test hasn't established Efficiency Mode as the cause. Keep a note of the WhatsApp version, the action that lags, and whether the delay also happens in the browser. Slow message delivery and a freezing chat window can need different follow-up checks.
-
-If [WhatsApp Web](https://web.whatsapp.com/) works better on your PC, it can be a temporary alternative while you investigate the desktop app. I wouldn't assume it will be faster on every machine.
-
-### WhatsApp Efficiency Mode on Windows 11: why my rule was too broad
-
-`msedgewebview2.exe` belongs to Microsoft's WebView2 runtime. Teams, Outlook, Widgets, and other apps can use it too. In Task Manager's Details tab, their WebView2 processes appear under the same executable name. A rule matching that name could therefore change the behavior of apps I never meant to touch. [Microsoft explains the shared process name here](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/end-user-faq).
-
-Process Lasso can match a process by more than its name, including its path or command line. A WhatsApp-specific rule would need me to identify the right processes first, then test a narrower match. [Bitsum documents those matching options](https://bitsum.com/apps/process-lasso/docs/reference/process-matching/). I haven't verified that rule, and I don't have a record of removing the broad WebView2 rule afterward. I wouldn't copy that setting as a WhatsApp fix.
-
-If WhatsApp is the app showing the leaf on your PC, a safer next test is to expand WhatsApp in Task Manager's **Processes** tab, identify which child process has Efficiency Mode, then inspect that process's details in Process Lasso. Look for a path or command-line match that is specific to WhatsApp before making an Always Off rule. If you cannot distinguish it from other apps' WebView2 processes, don't apply a rule to every `msedgewebview2.exe`. I have not tested a WhatsApp-specific match, so this is a way to investigate the problem, not a verified fix.
 
 ## Codex on Windows: does the Efficiency Mode rule apply?
 
