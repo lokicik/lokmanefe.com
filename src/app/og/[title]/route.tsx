@@ -14,6 +14,7 @@ export async function generateStaticParams() {
   ]);
   const titles = new Set([
     site.name,
+    "Projects",
     "Writing",
     "Reading",
     ...writings.map((writing) => writing.title),

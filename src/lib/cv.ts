@@ -167,9 +167,12 @@ export const cvTemplate = parseCv({
           subtitle: "Remote",
           meta: "June 2026 – Present",
           bullets: [
-            "Shipped end-to-end features for a production AI platform using Next.js and React Native, spanning web, mobile, APIs, persistence, and production rollout",
-            "Designed evaluation workflows for LLM routing and multi-agent coding harnesses, using controlled production-like runs and event-level telemetry to isolate model, orchestration, infrastructure, and measurement failures",
-            "Improved LLM routing and streaming reliability by parallelizing classification, eliminating redundant data loading, bounding model context, and strengthening failure handling under concurrent workloads",
+            "Developed Agent Duel, an open-source desktop app that ranks coding models by blind human votes on real tasks",
+            "Ported Agent Duel to Windows and owned its releases and in-app updates for macOS, Windows, and Linux",
+            "Cut LLM inference cost per chat by 33% by fixing prompt changes that broke caching mid-chat and pruning stale tool output, unblocking new user onboarding",
+            "Led growth and user support for Agent Duel, building download and sign-in funnel tracking across the website and desktop app and reaching out to every new signup",
+            "Audited how AI answer engines describe Agent Duel and fixed the gaps with structured data and directory listings",
+            "Built a tool that compares MCP server behavior before and after each PR, catching agentic behavioral regressions and bugs that open-source maintainers then fixed",
           ],
         },
         {
@@ -187,7 +190,6 @@ export const cvTemplate = parseCv({
           subtitle: "Remote",
           meta: "Nov 2025 – Jan 2026",
           bullets: [
-            "Shipped full-stack features across Prymatica, 1Lookup, and 1Capture, spanning frontend and backend workflows",
             "Built Stripe billing flows for 1Capture, enabling trials, pricing updates, and revenue-based subscriptions",
             "Automated outbound email generation with Python, reducing manual lead-generation effort by 50%+",
           ],
@@ -197,8 +199,8 @@ export const cvTemplate = parseCv({
           subtitle: "Remote",
           meta: "Apr 2024 – Sept 2025",
           bullets: [
-            "Integrated 30+ third-party platforms using Node.js, OAuth2, and Nango, handling authentication, data synchronization, rate limits, pagination, schema design, and API documentation",
-            "Built multitenant RAG workflows using indexing, BM25 ranking, vector search, and evaluation pipelines for AI-assisted product features",
+            "Integrated 30+ third-party APIs with Node.js, OAuth2, and Nango, handling auth, sync, and rate limits",
+            "Built multitenant RAG workflows with indexing, BM25 ranking, vector search, and evaluation pipelines for AI features",
           ],
         },
         {
@@ -206,8 +208,8 @@ export const cvTemplate = parseCv({
           subtitle: "Onsite",
           meta: "Dec 2023 – June 2024",
           bullets: [
-            "Built computer-vision and OCR pipelines with Python, OpenCV, YOLO, Roboflow, Tesseract, and Linux-based ML workflows for camera-based prototypes",
-            "Processed 20,000+ labeled records and contributed to multimodal and edge-AI prototypes combining camera input, sensors, Jetson Nano, and Arduino",
+            "Built computer-vision and OCR pipelines with Python, OpenCV, YOLO, and Tesseract for camera-based prototypes",
+            "Processed 20,000+ labeled records for multimodal edge-AI prototypes on Jetson Nano and Arduino",
           ],
         },
       ],
@@ -219,10 +221,10 @@ export const cvTemplate = parseCv({
         { label: "Languages", value: "TypeScript, JavaScript, Python, Go" },
         {
           label: "Development",
-          value: "React, Next.js, React Native, Node.js, FastAPI, GraphQL, PostgreSQL, MongoDB",
+          value: "React, Next.js, React Native, Node.js, Electron, FastAPI, GraphQL, PostgreSQL, MongoDB, Git",
         },
         {
-          label: "Applied AI & Infrastructure",
+          label: "Applied AI and Infrastructure",
           value: "LLM evaluation, agentic systems, RAG, vector search, OpenCV, YOLO, AWS, Docker",
         },
       ],
@@ -236,7 +238,7 @@ export const cvTemplate = parseCv({
           subtitle: "",
           meta: "houseroyale.fun",
           bullets: [
-            "Built and launched a real-time multiplayer real-estate prediction game with WebSocket lobbies, scraped real-estate datasets, Firebase authentication, and 9 ML models served through a Python inference service",
+            "Built a multiplayer real-estate prediction game with WebSocket lobbies and 9 ML models served by Python",
           ],
         },
         {
@@ -244,7 +246,7 @@ export const cvTemplate = parseCv({
           subtitle: "",
           meta: "gdgoncampustu.com",
           bullets: [
-            "Built and operated a live event platform with registration, admin workflows, real-time quizzes, and audience games, supporting 2,000+ visitors and 200+ concurrent users during a three-day event",
+            "Built and operated a live event platform with registration and real-time quizzes for 2,000+ visitors",
           ],
         },
       ],

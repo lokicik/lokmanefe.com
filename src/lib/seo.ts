@@ -26,11 +26,36 @@ export const person = {
   "@type": "Person",
   "@id": absoluteUrl("/#person"),
   name: site.fullName,
-  alternateName: site.name,
+  alternateName: [site.name, "lokicik"],
   url: absoluteUrl(),
   image: absoluteUrl(site.portrait),
   jobTitle: site.jobTitle,
   description: site.description,
+  worksFor: {
+    "@type": "Organization",
+    name: "Bottomless",
+    url: "https://agentduel.com",
+  },
+  alumniOf: {
+    "@type": "CollegeOrUniversity",
+    name: "Trakya University",
+  },
+  homeLocation: {
+    "@type": "Country",
+    name: "Turkey",
+  },
+  knowsAbout: [
+    "Next.js",
+    "TypeScript",
+    "React Native",
+    "Python",
+    "Node.js",
+    "Go",
+    "Retrieval-Augmented Generation (RAG)",
+    "LLM Evaluation",
+    "Multi-Agent Systems",
+    "OAuth2 API Integrations",
+  ],
   sameAs: site.profiles.map((profile) => profile.href),
 };
 

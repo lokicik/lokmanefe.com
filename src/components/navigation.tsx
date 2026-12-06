@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -13,31 +12,18 @@ import { cn } from "@/lib/utils";
 
 const navLinks = [
   { href: "/", label: "Home" },
+  { href: "/projects", label: "Projects" },
   { href: "/writing", label: "Writing" },
   { href: "/reading", label: "Reading" },
-  { href: "/#projects", label: "Projects" },
 ];
 
 export function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [activeHash, setActiveHash] = useState("");
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
-    const controller = new AbortController();
-    const syncHash = () => {
-      setActiveHash(window.location.hash);
-      setIsMobileMenuOpen(false);
-    };
-    syncHash();
-    window.addEventListener("hashchange", syncHash, {
-      signal: controller.signal,
-    });
-    window.addEventListener("popstate", syncHash, {
-      signal: controller.signal,
-    });
-    return () => controller.abort();
+    setIsMobileMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -56,26 +42,13 @@ export function Navigation() {
     return () => controller.abort();
   }, [isMobileMenuOpen]);
 
-  const handleNavigate = (href: string) => {
-    const nextHash = href.includes("#") ? `#${href.split("#")[1]}` : "";
-    if (isMobileMenuOpen) {
-      // Collapse the header before Next.js measures the anchor's scroll position.
-      // Client-side Link navigation does not always emit a native hashchange.
-      flushSync(() => {
-        setIsMobileMenuOpen(false);
-        setActiveHash(nextHash);
-      });
-      return;
-    }
-    setActiveHash(nextHash);
+  const handleNavigate = () => {
+    setIsMobileMenuOpen(false);
   };
 
   const isLinkActive = (href: string) => {
-    if (href === "/#projects") {
-      return pathname === "/" && activeHash === "#projects";
-    }
     if (href === "/") {
-      return pathname === "/" && activeHash !== "#projects";
+      return pathname === "/";
     }
     return pathname.startsWith(href);
   };
@@ -93,7 +66,7 @@ export function Navigation() {
         <div className="flex h-16 items-center justify-between">
           <Link
             href="/"
-            onNavigate={() => handleNavigate("/")}
+            onNavigate={handleNavigate}
             aria-label="Lokman Efe, home"
             className="touch-target flex shrink-0 items-center justify-center rounded-sm text-primary transition-colors hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -107,11 +80,11 @@ export function Navigation() {
                   key={link.href}
                   href={link.href}
                   prefetch={
-                    link.href === "/" || link.href === "/#projects"
+                    link.href === "/" || link.href === "/projects"
                       ? undefined
                       : false
                   }
-                  onNavigate={() => handleNavigate(link.href)}
+                  onNavigate={handleNavigate}
                   aria-current={isLinkActive(link.href) ? "page" : undefined}
                   className={navLinkClass(link.href)}
                 >
@@ -121,10 +94,10 @@ export function Navigation() {
             </div>
 
             <Link
-              href="/#projects"
-              onNavigate={() => handleNavigate("/#projects")}
-              aria-current={isLinkActive("/#projects") ? "page" : undefined}
-              className={cn(navLinkClass("/#projects"), "md:hidden")}
+              href="/projects"
+              onNavigate={handleNavigate}
+              aria-current={isLinkActive("/projects") ? "page" : undefined}
+              className={cn(navLinkClass("/projects"), "md:hidden")}
             >
               Projects
             </Link>
@@ -156,13 +129,13 @@ export function Navigation() {
         {isMobileMenuOpen && (
           <div id="mobile-navigation" className="border-t pb-3 pt-2 md:hidden">
             {navLinks
-              .filter((link) => link.href !== "/#projects")
+              .filter((link) => link.href !== "/projects")
               .map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   prefetch={
-                    link.href === "/" || link.href === "/#projects"
+                    link.href === "/" || link.href === "/projects"
                       ? undefined
                       : false
                   }
@@ -171,7 +144,7 @@ export function Navigation() {
                     "flex min-h-11 items-center rounded-md px-3 text-base font-medium transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isLinkActive(link.href) && "bg-muted text-primary"
                   )}
-                  onNavigate={() => handleNavigate(link.href)}
+                  onNavigate={handleNavigate}
                 >
                   {link.label}
                 </Link>

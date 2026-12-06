@@ -160,7 +160,7 @@ export default async function WritingPage({ params }: Props) {
             <Link href="/#about" rel="author" className="rounded-sm font-medium text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {site.name}
             </Link>
-            {" "}({site.fullName})
+            {" "}({site.fullName}), Software Engineer at Bottomless (YC W19)
           </p>
 
           {writing.excerpt && (

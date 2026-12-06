@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { CVButton } from "@/components/cv-button";
 import {
   hero,
@@ -203,9 +204,23 @@ export default function Home() {
             priority
             fetchPriority="high"
             unoptimized
-            className="mx-auto mb-5 h-28 w-28 rounded-full border border-border object-cover"
+            className="mx-auto mb-3 h-28 w-28 rounded-full border border-border object-cover"
           />
-          <h1 className="mb-2 text-4xl font-bold sm:text-5xl">{hero.name}</h1>
+          <div className="mb-5">
+            <a
+              href="https://agentduel.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-500" />
+              Currently building{" "}
+              <span className="font-medium text-foreground">Agent Duel</span>
+              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </a>
+          </div>
+          <h1 className="mb-1 text-4xl font-bold sm:text-5xl">{hero.name}</h1>
+          <p className="mb-2 text-sm text-muted-foreground">{site.fullName}</p>
           <p className="mb-3 text-lg font-medium text-primary">{hero.title}</p>
           <p className="mx-auto mb-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             {site.biography}
@@ -239,6 +254,25 @@ export default function Home() {
               </a>
             ))}
           </div>
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <a
+              href="https://github.com/lokicik"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline-offset-4 hover:text-foreground hover:underline"
+            >
+              github.com/lokicik
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://www.linkedin.com/in/lokmanefe/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline-offset-4 hover:text-foreground hover:underline"
+            >
+              linkedin.com/in/lokmanefe
+            </a>
+          </p>
         </div>
 
         {/* Experience */}
@@ -249,10 +283,22 @@ export default function Home() {
               <div key={job.company}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <h3 className="font-semibold text-foreground">
-                    {job.company}
+                    {job.url ? (
+                      <a
+                        href={job.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 underline-offset-4 hover:text-primary hover:underline"
+                      >
+                        {job.company}
+                        <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                      </a>
+                    ) : (
+                      job.company
+                    )}
                     <span className="text-muted-foreground font-normal">
                       {" "}
-                      — {job.role}
+                      · {job.role}
                     </span>
                   </h3>
                   <span className="text-sm text-muted-foreground tabular-nums">
@@ -274,7 +320,15 @@ export default function Home() {
 
         {/* Projects */}
         <section id="projects" className="scroll-mt-24">
-          <SectionHeading>Projects</SectionHeading>
+          <div className="mb-5 flex items-baseline justify-between gap-4 border-b border-border pb-2">
+            <h2 className="text-2xl font-bold text-balance">Projects</h2>
+            <Link
+              href="/projects"
+              className="text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+            >
+              All projects &amp; details →
+            </Link>
+          </div>
           <div className="space-y-8 sm:space-y-10">
             {featuredProjects
               .filter((project) => project.featured)

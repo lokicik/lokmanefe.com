@@ -29,7 +29,7 @@ const writings = (await Promise.all([
 ])).flat();
 const published = writings.filter((post) => post.published !== false);
 const listed = published.filter((post) => post.listed !== false);
-const titles = [...new Set(["Lokman Efe", "Writing", "Reading", ...published.map((post) => post.title), ...books.map((book) => book.title)])];
+const titles = [...new Set(["Lokman Efe", "Projects", "Writing", "Reading", ...published.map((post) => post.title), ...books.map((book) => book.title)])];
 
 async function get(path, expectedStatus = 200) {
   const response = await fetch(`${baseUrl}${path}`, { headers: { "User-Agent": "Twitterbot" } });
@@ -42,7 +42,7 @@ function staticRoute(path) {
   assert.equal(routes.get(path).initialRevalidateSeconds, false, `Timed revalidation remains: ${path}`);
 }
 
-for (const path of ["/", "/rss", "/sitemap.xml", ...published.map((post) => `/writing/${post.slug}`), ...books.map((book) => `/reading/${book.slug}`), ...titles.map((title) => `/og/${title}`)]) {
+for (const path of ["/", "/projects", "/rss", "/sitemap.xml", ...published.map((post) => `/writing/${post.slug}`), ...books.map((book) => `/reading/${book.slug}`), ...titles.map((title) => `/og/${title}`)]) {
   staticRoute(path);
 }
 for (const path of ["/writing/[slug]", "/reading/[slug]", "/og/[title]"]) {
@@ -55,7 +55,7 @@ const sitemap = await (await get("/sitemap.xml")).text();
 assert.equal(rss, await (await get("/rss")).text());
 assert.equal(sitemap, await (await get("/sitemap.xml")).text());
 assert.equal([...rss.matchAll(/<item>/g)].length, listed.length + books.length);
-assert.equal([...sitemap.matchAll(/<url>/g)].length, listed.length + books.length + 3);
+assert.equal([...sitemap.matchAll(/<url>/g)].length, listed.length + books.length + 4);
 
 // Content dates, never checkout timestamps or now. Full dates only: a reading
 // year is not enough information to invent an exact RSS publication date.

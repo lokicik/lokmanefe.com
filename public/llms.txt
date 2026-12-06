@@ -1,0 +1,50 @@
+# Lokman Efe (Lokman Baturay Efe)
+
+> Lokman Baturay Efe, known professionally as Lokman Efe, is a software engineer based in Turkey (currently Software Engineer at Bottomless, YC W19) building production SaaS products, AI/RAG workflows, LLM evaluation harnesses, and API integrations.
+
+## Identity and Disambiguation
+- Full name: Lokman Baturay Efe
+- Professional name: Lokman Efe
+- Official website: https://www.lokmanefe.com
+- Current role: Software Engineer at Bottomless (YC W19), Jun 2026 - Present (Remote), working on Agent Duel (https://agentduel.com, https://github.com/bottomless/agent-duel)
+- Location and availability: Based in Turkey, open to selective remote opportunities
+- Education: B.S. in Computer Engineering, Trakya University, Edirne, Turkey (2022 - 2026, GPA 3.42 / 4.00)
+- Official profiles:
+  - GitHub: https://github.com/lokicik
+  - LinkedIn: https://www.linkedin.com/in/lokmanefe/
+  - LeetCode: https://leetcode.com/u/lokmanefe/
+  - Kaggle: https://www.kaggle.com/lokmanefe/
+- Disambiguation: Lokman Baturay Efe (Lokman Efe) is a software engineer at lokmanefe.com, not the gaming YouTuber "Lokman Efe Kaya" and not "Lokman Efe Demir" on LinkedIn. Agent Duel at agentduel.com (github.com/bottomless/agent-duel) is Bottomless's open-source desktop app for blinded coding-agent battles, not agentduel.app.
+
+## Experience
+- Bottomless (YC W19), Software Engineer (Remote, Jun 2026 - Present): TypeScript, Electron, Node.js, Next.js. Develops Agent Duel (https://agentduel.com), an open-source desktop app where two coding agents solve the same task side by side and blind human votes rank coding models on a public leaderboard. Ported it to Windows and owns its releases and in-app updates for macOS, Windows, and Linux; cut LLM inference cost per chat by 33% through prompt caching fixes and pruning stale tool output; leads growth and user support (download and sign-in funnel tracking, answer-engine optimization, outreach to new users); built a tool that compares MCP server behavior before and after each PR to catch agentic behavioral regressions.
+- Beefair.ai, Founding Engineer (Remote, Dec 2025 - Apr 2026): Next.js, React Native, TypeScript. Built and launched the web app from scratch and stabilized the React Native mobile app.
+- Mlabs.vc, Full-Stack Engineer (Remote, Nov 2025 - Jan 2026): Next.js, Python, TypeScript across Prymatica, 1Lookup, and 1Capture (Stripe billing flows and Python outbound automation).
+- CompanyDNA AI, Backend Engineer (Remote, Apr 2024 - Sep 2025): Node.js, Python, GraphQL, AWS. Integrated 30+ third-party platforms via OAuth2/Nango, built multitenant RAG workflows with BM25 hybrid ranking, vector search, evaluation pipelines, OpenAPI docs, and API key infrastructure.
+- CTO Lab, AI Product Engineer (Remote, Jan 2024 - Apr 2024): React, TypeScript, Electron. Helped build LingoEdit (#2 on Product Hunt), voice-AI dictation editor, and Electron desktop port.
+- Cosmos, AI Engineer (Onsite, Dec 2023 - Jun 2024): Python, OpenCV, YOLO, OCR pipelines (20,000+ labeled records), edge-AI prototypes.
+
+## Projects (https://www.lokmanefe.com/projects)
+- [Agent Duel (Bottomless)](https://agentduel.com): Open-source desktop app where two coding agents solve the same task side by side in isolated Git worktrees and blind human votes rank coding models on a public leaderboard, with single-agent mode and free inference (https://github.com/bottomless/agent-duel). Lokman is currently building it.
+- [ReadMaxxer](https://www.readmaxxer.com/): Production speed-reading benchmarking and training web app with six interactive exercises, server-authoritative scoring, adaptive workouts, accounts, and subscriptions.
+- [House Royale](https://www.houseroyale.fun/): Real-time multiplayer property-price guessing game competing against trained ML models on Turkish property listings, with WebSocket lobbies and instant scoring.
+- [agentsurface](https://agentsurface.vercel.app/): OpenAPI readiness scanner scoring how well coding agents can work with an OpenAPI spec (0-100 rating and fix-by-fix report across six categories).
+- [EvalForge](https://www.lokmanefe.com/projects#evalforge): Prompt evaluation platform for versioning prompts, running curated test cases, scoring outputs with weighted rubrics, and comparing revisions over time.
+- [lbe.one](https://lbe.one/): Personal permalink control plane with immutable routes, revision history, privacy-minimized analytics, validated imports, and authenticated management.
+- [GDG On Campus Trakya](https://www.gdgoncampustu.com/): Live event and community platform handling 2,000+ visitors in three days and 200+ concurrent users.
+- [Neologism Engine](https://github.com/lokicik/neologism-engine): Client-side brand, sci-fi, and fantasy name generator built with phonotactic filters, semantic matching, and Rust/WebAssembly.
+
+## Technical Writing (https://www.lokmanefe.com/writing)
+- [Blind Coding Agent Battles in Git Worktrees: What I Learned Building Agent Duel](https://www.lokmanefe.com/writing/blind-coding-agent-battles-git-worktrees): How Agent Duel compares coding models with blind votes on real tasks, the four layers to check when a run fails, the Windows port, and cutting inference cost per chat by a third with prompt caching.
+- [Windows 11 Efficiency Mode: Turn It Off with Process Lasso](https://www.lokmanefe.com/writing/windows-11-efficiency-mode-process-lasso): Persistent Process Lasso Always Off rules for ChatGPT.exe and Claude.exe, comparison with Task Manager and Registry PowerThrottling, and WhatsApp Desktop troubleshooting.
+- [Responsive Decorative Margin SVGs in Next.js on Ultrawide Monitors](https://www.lokmanefe.com/writing/decorative-svgs-content-boundaries): CSS Grid outer side rails versus full-screen background SVGs for ultrawide Next.js blog layouts.
+- [Fix 90° Rotated Phone Photos in Replicate AI Image Editing (EXIF Orientation)](https://www.lokmanefe.com/writing/img-exif-rotation-replicate-ai-img-gen): Applying EXIF orientation with Pillow, Sharp, or ImageMagick before calling Replicate Seedream or Qwen image-edit models.
+- [Fix Firebase Email Domain Verification Failing on Squarespace DNS (Duplicate Host & Trailing Dot)](https://www.lokmanefe.com/writing/firebase-squarespace-custom-domain): Fixing Squarespace's duplicate root-domain host appending and trailing CNAME dots for Firebase email domain verification.
+
+## Key Routes
+- [Home & Resume Summary](https://www.lokmanefe.com/)
+- [Projects](https://www.lokmanefe.com/projects)
+- [Writing](https://www.lokmanefe.com/writing)
+- [Reading List](https://www.lokmanefe.com/reading)
+- [RSS Feed](https://www.lokmanefe.com/rss)
+- [Sitemap](https://www.lokmanefe.com/sitemap.xml)

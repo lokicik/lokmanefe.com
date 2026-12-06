@@ -21,7 +21,6 @@ const nextConfig: NextConfig = {
         destination: "/writing/windows-11-efficiency-mode-process-lasso",
         permanent: true,
       },
-      { source: "/projects", destination: "/#projects", permanent: true },
     ];
   },
   images: {

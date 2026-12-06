@@ -28,15 +28,19 @@ export interface ExperienceEntry {
 
 export const experience: ExperienceEntry[] = [
   {
-    company: "Bottomless",
+    company: "Bottomless (YC W19)",
     role: "Software Engineer",
-    stack: "Next.js, React Native, TypeScript",
+    stack: "TypeScript, Electron, Node.js, Next.js",
     location: "Remote",
-    period: "Jun 2026 – Present",
+    period: "Jun 2026 - Present",
+    url: "https://agentduel.com",
     bullets: [
-      "Shipped end-to-end features for a production AI platform using Next.js and React Native, spanning web, mobile, APIs, persistence, and production rollout.",
-      "Designed evaluation workflows for LLM routing and multi-agent coding harnesses, using controlled production-like runs and event-level telemetry to isolate model, orchestration, infrastructure, and measurement failures.",
-      "Improved LLM routing and streaming reliability by parallelizing classification, eliminating redundant data loading, bounding model context, and strengthening failure handling under concurrent workloads.",
+      "Developed Agent Duel (agentduel.com), an open-source desktop app where two coding agents solve the same task side by side and blind human votes rank coding models on a public leaderboard.",
+      "Ported Agent Duel to Windows and owned its releases and in-app updates for macOS, Windows, and Linux.",
+      "Cut LLM inference cost per chat by 33% by fixing prompt changes that broke caching mid-chat and pruning stale tool output, unblocking new user onboarding.",
+      "Led growth and user support for Agent Duel, building download and sign-in funnel tracking across the website and desktop app and reaching out to every new signup.",
+      "Audited how AI answer engines describe Agent Duel and fixed the gaps with structured data and directory listings.",
+      "Built a tool that compares MCP server behavior before and after each PR, catching agentic behavioral regressions and bugs that open-source maintainers then fixed.",
     ],
   },
   {
@@ -100,72 +104,128 @@ export const experience: ExperienceEntry[] = [
 ];
 
 export interface ProjectHighlight {
+  slug: string;
   name: string;
   description: string;
+  category: string;
+  stack: string[];
   href?: string;
+  githubUrl?: string;
   imageUrl?: string;
   imageAlt?: string;
   featured?: boolean;
+  details?: string;
 }
 
 export const featuredProjects: ProjectHighlight[] = [
   {
+    slug: "readmaxxer",
     name: "ReadMaxxer",
+    category: "Production Web App",
+    stack: ["Next.js", "TypeScript", "Subscriptions", "Adaptive Training"],
     href: "https://www.readmaxxer.com/",
     imageUrl: "/projects/readmaxxer.webp",
     imageAlt: "ReadMaxxer speed-reading training dashboard",
     featured: true,
     description:
       "Built and shipped a production web app for benchmarking and training visual speed through six interactive exercises, with server-authoritative scoring, adaptive workouts, accounts, and subscriptions.",
+    details:
+      "Designed end-to-end with server-side score validation, user accounts, progression logic that adapts exercise difficulty to recent benchmarks, and recurring subscriptions.",
   },
   {
+    slug: "house-royale",
     name: "House Royale",
+    category: "Multiplayer ML Game",
+    stack: ["Next.js", "TypeScript", "WebSockets", "Firebase", "Python ML"],
     href: "https://www.houseroyale.fun/",
     imageUrl: "/projects/houseroyale_ss1.webp",
     imageAlt: "House Royale property price guessing game",
     featured: true,
     description:
       "Built an end-to-end multiplayer game where players compete against trained models to estimate prices from real Turkish property listings, including scraped data, live lobbies, and instant scoring.",
+    details:
+      "Combines real-time WebSocket lobbies, Firebase authentication, scraped Turkish real-estate datasets, and 9 trained ML models served behind a dedicated Python inference service.",
   },
   {
+    slug: "agentsurface",
     name: "agentsurface",
+    category: "Developer Tool",
+    stack: ["TypeScript", "OpenAPI", "Static Analysis", "Agent Tooling"],
     href: "https://agentsurface.vercel.app/",
     imageUrl: "/projects/agentsurface.webp",
     imageAlt: "agentsurface OpenAPI readiness report",
     featured: true,
     description:
       "Built a scanner that scores how well coding agents can work with an OpenAPI spec, returning a 0-100 rating and a ranked, fix-by-fix report across six categories.",
+    details:
+      "Inspects OpenAPI schemas for ambiguities, missing examples, poor error definitions, and oversized payloads that trip up autonomous coding agents.",
   },
   {
+    slug: "evalforge",
     name: "EvalForge",
+    category: "LLM Evaluation Platform",
+    stack: ["TypeScript", "LLM Evaluation", "Prompt Versioning", "Weighted Rubrics"],
     imageUrl: "/projects/evalforge.webp",
     imageAlt: "EvalForge prompt evaluation workflow",
     description:
       "Built a prompt evaluation platform for versioning prompts, running curated test cases, scoring outputs with weighted rubrics, and comparing revisions over time.",
+    details:
+      "Tracks prompt iterations side by side against reusable evaluation sets so teams can measure regressions before shipping model or prompt changes.",
   },
   {
+    slug: "lbe-one",
     name: "lbe.one",
+    category: "Infrastructure / Permalinks",
+    stack: ["TypeScript", "Permalinks", "Analytics", "Access Control"],
     href: "https://lbe.one/",
     imageUrl: "/projects/lbe-one.webp",
     imageAlt: "lbe.one privacy-minimized route analytics",
     description:
       "Built a personal permalink control plane with immutable routes, revision history, privacy-minimized analytics, validated imports, and authenticated management.",
+    details:
+      "Keeps external links stable with explicit revision history and lightweight route metrics without third-party tracking scripts.",
   },
   {
+    slug: "gdg-on-campus-trakya",
     name: "GDG On Campus Trakya",
+    category: "Community Event Platform",
+    stack: ["Next.js", "TypeScript", "Real-Time Quizzes", "Admin Workflows"],
     href: "https://www.gdgoncampustu.com/",
     imageUrl: "/projects/gdg-on-campus-trakya.webp",
     imageAlt: "GDG On Campus Trakya community website",
     description:
       "Built and operated a production community platform that handled 2,000+ visitors in three days and 200+ concurrent users during a live event across registrations, interactive experiences, and admin workflows.",
+    details:
+      "Supported live audience games, registration management, and real-time event operations for GDG On Campus Trakya University.",
   },
   {
+    slug: "neologism-engine",
     name: "Neologism Engine",
+    category: "Rust / WebAssembly Tool",
+    stack: ["Rust", "WebAssembly", "TypeScript", "Phonotactics"],
     href: "https://github.com/lokicik/neologism-engine",
+    githubUrl: "https://github.com/lokicik/neologism-engine",
     imageUrl: "/projects/neologism-engine.webp",
     imageAlt: "Neologism Engine name generation interface",
     description:
       "Built a client-side naming tool that generates and ranks brand, sci-fi, and fantasy names with phonotactic filters, semantic matching, and a Rust/WebAssembly engine.",
+    details:
+      "Runs entirely in the browser via WebAssembly for instant candidate generation and linguistic filtering without backend round-trips.",
+  },
+];
+
+export const openSourceContributions = [
+  {
+    slug: "agent-duel",
+    name: "Agent Duel (Bottomless)",
+    category: "Open-Source Desktop App",
+    stack: ["TypeScript", "Electron", "Git Worktrees", "OpenCode", "Windows"],
+    href: "https://agentduel.com",
+    githubUrl: "https://github.com/bottomless/agent-duel",
+    description:
+      "Open-source desktop app by Bottomless (YC W19) for blinded head-to-head coding-agent battles in isolated Git worktrees, with single-agent mode, free inference, and a public Elo leaderboard.",
+    details:
+      "Ported Agent Duel to Windows, owned its releases and in-app updates for macOS, Windows, and Linux, and cut its inference cost per chat by 33%.",
   },
 ];
 
