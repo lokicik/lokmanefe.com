@@ -119,20 +119,6 @@ export interface ProjectHighlight {
 
 export const featuredProjects: ProjectHighlight[] = [
   {
-    slug: "readmaxxer",
-    name: "ReadMaxxer",
-    category: "Production Web App",
-    stack: ["Next.js", "TypeScript", "Subscriptions", "Adaptive Training"],
-    href: "https://www.readmaxxer.com/",
-    imageUrl: "/projects/readmaxxer.webp",
-    imageAlt: "ReadMaxxer speed-reading training dashboard",
-    featured: true,
-    description:
-      "Built and shipped a production web app for benchmarking and training visual speed through six interactive exercises, with server-authoritative scoring, adaptive workouts, accounts, and subscriptions.",
-    details:
-      "Designed end-to-end with server-side score validation, user accounts, progression logic that adapts exercise difficulty to recent benchmarks, and recurring subscriptions.",
-  },
-  {
     slug: "house-royale",
     name: "House Royale",
     category: "Multiplayer ML Game",

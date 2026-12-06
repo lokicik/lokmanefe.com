@@ -219,12 +219,8 @@ export default function Home() {
               <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
           </div>
-          <h1 className="mb-1 text-4xl font-bold sm:text-5xl">{hero.name}</h1>
-          <p className="mb-2 text-sm text-muted-foreground">{site.fullName}</p>
+          <h1 className="mb-2 text-4xl font-bold sm:text-5xl">{hero.name}</h1>
           <p className="mb-3 text-lg font-medium text-primary">{hero.title}</p>
-          <p className="mx-auto mb-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            {site.biography}
-          </p>
           <p className="mx-auto mb-3 max-w-2xl text-lg leading-relaxed text-foreground">
             {hero.tagline}
           </p>
@@ -254,25 +250,6 @@ export default function Home() {
               </a>
             ))}
           </div>
-          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <a
-              href="https://github.com/lokicik"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline-offset-4 hover:text-foreground hover:underline"
-            >
-              github.com/lokicik
-            </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href="https://www.linkedin.com/in/lokmanefe/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline-offset-4 hover:text-foreground hover:underline"
-            >
-              linkedin.com/in/lokmanefe
-            </a>
-          </p>
         </div>
 
         {/* Experience */}

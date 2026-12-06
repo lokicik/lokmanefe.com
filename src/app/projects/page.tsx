@@ -19,7 +19,7 @@ import {
 export const revalidate = false;
 
 const pageDescription =
-  "Production web apps, AI/LLM evaluation tools, developer utilities, and open-source work built by Lokman Efe (Lokman Baturay Efe), including ReadMaxxer, House Royale, agentsurface, EvalForge, lbe.one, Neologism Engine, and Agent Duel.";
+  "Production web apps, AI/LLM evaluation tools, developer utilities, and open-source work built by Lokman Efe (Lokman Baturay Efe), including House Royale, agentsurface, EvalForge, lbe.one, Neologism Engine, and Agent Duel.";
 
 export const metadata: Metadata = {
   title: "Projects",

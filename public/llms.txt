@@ -26,7 +26,6 @@
 
 ## Projects (https://www.lokmanefe.com/projects)
 - [Agent Duel (Bottomless)](https://agentduel.com): Open-source desktop app where two coding agents solve the same task side by side in isolated Git worktrees and blind human votes rank coding models on a public leaderboard, with single-agent mode and free inference (https://github.com/bottomless/agent-duel). Lokman is currently building it.
-- [ReadMaxxer](https://www.readmaxxer.com/): Production speed-reading benchmarking and training web app with six interactive exercises, server-authoritative scoring, adaptive workouts, accounts, and subscriptions.
 - [House Royale](https://www.houseroyale.fun/): Real-time multiplayer property-price guessing game competing against trained ML models on Turkish property listings, with WebSocket lobbies and instant scoring.
 - [agentsurface](https://agentsurface.vercel.app/): OpenAPI readiness scanner scoring how well coding agents can work with an OpenAPI spec (0-100 rating and fix-by-fix report across six categories).
 - [EvalForge](https://www.lokmanefe.com/projects#evalforge): Prompt evaluation platform for versioning prompts, running curated test cases, scoring outputs with weighted rubrics, and comparing revisions over time.

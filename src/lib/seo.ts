@@ -6,8 +6,6 @@ export const site = {
   jobTitle: "Software Engineer",
   description:
     "Lokman Baturay Efe, known professionally as Lokman Efe, is a software engineer in Turkey building SaaS products, AI/RAG systems, and API integrations.",
-  biography:
-    "I'm Lokman Baturay Efe, known professionally as Lokman Efe, a software engineer based in Turkey.",
   portrait: "/images/lokman-baturay-efe.jpg",
   email: "lokmanbefe@gmail.com",
   profiles: [
