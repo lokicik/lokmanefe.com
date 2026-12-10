@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* The "sepia" theme class matches Tailwind's `sepia` filter utility, which put
+   filter: sepia(100%) on <html> and turned every color brown. Never generate it. */
+@source not inline("sepia");
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -20,6 +24,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-link: var(--link);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -45,6 +50,8 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.08 0 0);
   --primary: oklch(0.4 0.15 260);
+  /* Link color; follows each theme's primary unless a theme overrides it. */
+  --link: var(--primary);
   --primary-foreground: oklch(0.98 0 0);
   --secondary: oklch(0.95 0 0);
   --secondary-foreground: oklch(0.08 0 0);
@@ -95,6 +102,8 @@
   --popover: oklch(0.92 0.02 85);
   --popover-foreground: oklch(0.25 0.02 85);
   --primary: oklch(0.38 0.14 45);
+  /* Lighter, redder than the brown text so links stand out. */
+  --link: oklch(0.5 0.17 35);
   --primary-foreground: oklch(0.95 0.02 85);
   --secondary: oklch(0.88 0.02 85);
   --secondary-foreground: oklch(0.25 0.02 85);
@@ -272,6 +281,9 @@ textarea {
   }
   .prose li::marker {
     color: var(--primary);
+  }
+  .prose a {
+    @apply rounded-sm font-medium text-link underline decoration-link/60 underline-offset-4 transition-colors hover:decoration-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
   }
   .prose blockquote {
     @apply border-l-4 pl-4 italic opacity-80 my-8;

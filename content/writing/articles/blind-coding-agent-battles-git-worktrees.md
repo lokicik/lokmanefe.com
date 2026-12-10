@@ -1,5 +1,8 @@
 ---
 title: "Blind Coding Agent Battles in Git Worktrees: What I Learned Building Agent Duel"
+titleLink:
+  text: "Agent Duel"
+  href: "https://agentduel.com"
 date: "2026-12-06"
 excerpt: "Public coding benchmarks rarely match your own repository. Agent Duel runs two coding models on the same task in separate Git worktrees and asks you to vote before it reveals which is which. Here is how it works, and what it took to make it run on Windows and cost less."
 published: true

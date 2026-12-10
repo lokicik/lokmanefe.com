@@ -124,9 +124,19 @@ function rehypeAccessibleImages() {
 
 export type WritingType = "article" | "story";
 
+// Optional frontmatter link on part of the title, e.g. the product the article is about.
+export type TitleLink = { text: string; href: string };
+
+function parseTitleLink(value: unknown): TitleLink | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { text, href } = value as Record<string, unknown>;
+  return typeof text === "string" && typeof href === "string" ? { text, href } : undefined;
+}
+
 export type MarkdownWriting = {
   slug: string;
   title: string;
+  titleLink?: TitleLink;
   date: string;
   excerpt?: string;
   description?: string;
@@ -291,6 +301,7 @@ async function getMarkdownFiles(
       writings.push({
         slug,
         title: data.title || slug,
+        titleLink: parseTitleLink(data.titleLink),
         date: data.date || stats.birthtime.toISOString().split("T")[0],
         excerpt: data.excerpt,
         description: data.description,
@@ -407,6 +418,7 @@ export const getWritingBySlug = cache(
       const writing: MarkdownWriting = {
         slug,
         title: data.title || slug,
+        titleLink: parseTitleLink(data.titleLink),
         date: data.date || stats.birthtime.toISOString().split("T")[0],
         excerpt: data.excerpt,
         description: data.description,

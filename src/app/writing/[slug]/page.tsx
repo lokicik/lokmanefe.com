@@ -3,13 +3,14 @@ import {
   getWritingBySlug,
   getWritings,
   renderMarkdownContent,
+  type TitleLink,
 } from "@/lib/markdown-writing";
 import { formatDate } from "@/lib/utils";
 import { SocialShare } from "@/components/social-share";
 import { RelatedWritings } from "@/components/related-writing";
 import { ArticleImageLightbox } from "@/components/article-image-lightbox";
 import { WritingComments } from "@/components/giscus-comments";
-import { Clock, Calendar } from "lucide-react";
+import { ArrowUpRight, Clock, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Metadata } from "next";
 import Link from "next/link";
@@ -20,6 +21,28 @@ export const revalidate = false;
 export const dynamicParams = false;
 
 const wordCountFormatter = new Intl.NumberFormat("en-US");
+
+// Turns the frontmatter `titleLink.text` part of the title into a visible external link.
+function renderTitle(title: string, link?: TitleLink) {
+  const start = link ? title.lastIndexOf(link.text) : -1;
+  if (!link || start < 0) return title;
+  return (
+    <>
+      {title.slice(0, start)}
+      <a
+        href={link.href}
+        className="group whitespace-nowrap rounded-sm text-link underline decoration-link/50 decoration-2 underline-offset-[0.12em] transition-colors hover:decoration-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {link.text}
+        <ArrowUpRight
+          aria-hidden="true"
+          className="ml-1 inline-block h-[0.7em] w-[0.7em] align-baseline transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none"
+        />
+      </a>
+      {title.slice(start + link.text.length)}
+    </>
+  );
+}
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -152,7 +175,7 @@ export default async function WritingPage({ params }: Props) {
           </div>
 
           <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
-            {writing.title}
+            {renderTitle(writing.title, writing.titleLink)}
           </h1>
 
           <p className="mb-6 text-sm text-muted-foreground">
