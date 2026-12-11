@@ -15,7 +15,7 @@ import { site } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "DevFest",
   description:
-    "Links from Lokman Efe's DevFest talk: LinkedIn, Agent Duel, the CV builder and GitHub.",
+    "Links from Lokman Efe's DevFest talk: LinkedIn, Agent Duel, the CV builder, GitHub and Hacker News.",
   alternates: {
     canonical: "/devfest",
   },
@@ -33,7 +33,8 @@ type TalkLink = {
   label: string;
   description: string;
   href: string;
-  icon: LucideIcon;
+  /** A Lucide icon, or a short text mark for sites without one (Hacker News's "Y"). */
+  icon: LucideIcon | string;
   external: boolean;
 };
 
@@ -66,6 +67,13 @@ const links: TalkLink[] = [
     icon: Github,
     external: true,
   },
+  {
+    label: "Hacker News",
+    description: "Tech news and discussion from Y Combinator",
+    href: "https://news.ycombinator.com/",
+    icon: "Y",
+    external: true,
+  },
 ];
 
 const linkClass =
@@ -77,7 +85,13 @@ function LinkContent({ link }: { link: TalkLink }) {
   return (
     <>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Icon aria-hidden="true" className="h-5 w-5" />
+        {typeof Icon === "string" ? (
+          <span aria-hidden="true" className="text-lg font-bold leading-none">
+            {Icon}
+          </span>
+        ) : (
+          <Icon aria-hidden="true" className="h-5 w-5" />
+        )}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-foreground">{link.label}</span>
