@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  ArrowUpRight,
   Download,
   FileDown,
   FileUp,
@@ -355,6 +356,18 @@ export function CvEditor() {
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Edit the résumé, check the live preview, and download the PDF. Everything stays in this
           browser: the draft saves to local storage and the PDF is generated on this device.
+        </p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Source:{" "}
+          <a
+            href="https://www.reddit.com/r/EngineeringResumes/wiki/index/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-0.5 rounded-sm font-medium text-link underline decoration-link/60 underline-offset-4 transition-colors hover:decoration-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            r/EngineeringResumes wiki
+            <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </a>
         </p>
       </header>
 
