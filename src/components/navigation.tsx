@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { AppearancePicker } from "@/components/appearance-picker";
 import { Button } from "@/components/ui/button";
 import { ParrotIcon } from "@/components/parrot-icon";
+import { SafeBoundary } from "@/components/safe-boundary";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
@@ -103,8 +104,12 @@ export function Navigation() {
             </Link>
 
             <div className="flex items-center gap-1 md:border-l md:pl-4">
-              <AppearancePicker />
-              <ThemeToggle />
+              <SafeBoundary name="appearance-picker">
+                <AppearancePicker />
+              </SafeBoundary>
+              <SafeBoundary name="theme-toggle">
+                <ThemeToggle />
+              </SafeBoundary>
             </div>
 
             <Button

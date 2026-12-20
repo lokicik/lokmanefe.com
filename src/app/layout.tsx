@@ -12,6 +12,7 @@ import { Navigation } from "@/components/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SideSvgs } from "@/components/side-svgs";
+import { SafeBoundary } from "@/components/safe-boundary";
 import { AppearanceScript } from "@/components/appearance-script";
 import { CONTACT_EMAIL } from "@/lib/home-content";
 import { absoluteUrl, site, socialImage } from "@/lib/seo";
@@ -94,6 +95,29 @@ export const metadata: Metadata = {
   },
 };
 
+// Shown only if the interactive navigation throws, so the page keeps its links.
+function PlainNavigation() {
+  return (
+    <header className="border-b">
+      <nav
+        aria-label="Primary navigation"
+        className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 px-4 py-3 text-sm font-medium"
+      >
+        {[
+          { href: "/", label: "Home" },
+          { href: "/projects", label: "Projects" },
+          { href: "/writing", label: "Writing" },
+          { href: "/reading", label: "Reading" },
+        ].map((link) => (
+          <a key={link.href} href={link.href} className="flex min-h-11 items-center hover:text-primary">
+            {link.label}
+          </a>
+        ))}
+      </nav>
+    </header>
+  );
+}
+
 export default function RootLayout({
   children,
 }: {
@@ -124,7 +148,9 @@ export default function RootLayout({
             Skip to content
           </a>
           <div className="relative grid min-h-dvh grid-rows-[auto_1fr_auto] bg-background">
-            <Navigation />
+            <SafeBoundary name="navigation" fallback={<PlainNavigation />}>
+              <Navigation />
+            </SafeBoundary>
             <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,56rem)_minmax(0,1fr)]">
               <SideSvgs />
               <main
@@ -170,10 +196,10 @@ export default function RootLayout({
         </Providers>
         {/* Only load analytics in production */}
         {process.env.NODE_ENV === 'production' && (
-          <>
+          <SafeBoundary name="vercel-insights">
             <Analytics mode="production" />
             <SpeedInsights sampleRate={0.1} />
-          </>
+          </SafeBoundary>
         )}
       </body>
     </html>

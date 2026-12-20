@@ -12,6 +12,7 @@ import {
   type ProjectHighlight,
 } from "@/lib/home-content";
 import { CursorBird } from "@/components/cursor-bird";
+import { SafeBoundary } from "@/components/safe-boundary";
 import { Metadata } from "next";
 import { ArrowUpRight, Github, Linkedin, Mail } from "lucide-react";
 import { absoluteUrl, person, serializeJsonLd, site } from "@/lib/seo";
@@ -190,7 +191,9 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <CursorBird />
+      <SafeBoundary name="cursor-bird">
+        <CursorBird />
+      </SafeBoundary>
 
       <div className="home-content mx-auto max-w-4xl space-y-16 sm:space-y-20">
         {/* Hero */}

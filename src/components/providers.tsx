@@ -2,6 +2,7 @@
 
 import { ThemeProvider } from "./theme-provider";
 import { DocumentThemeSync } from "./document-theme-sync";
+import { SafeBoundary } from "./safe-boundary";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -13,7 +14,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       disableTransitionOnChange
       themes={["light", "dark", "blue", "sepia", "soft-dark", "system"]}
     >
-      <DocumentThemeSync />
+      <SafeBoundary name="document-theme-sync">
+        <DocumentThemeSync />
+      </SafeBoundary>
       {children}
     </ThemeProvider>
   );
